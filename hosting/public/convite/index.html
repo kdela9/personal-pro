@@ -525,20 +525,38 @@
         panelTitle.textContent = "Verificando instalador Android (.apk)...";
         platformGuide.textContent = "Conectando ao servidor oficial do PERSONAL PRO...";
         try {
-          const res = await fetch(apkPath, { method: "HEAD", cache: "no-store" });
-          const ctype = (res.headers.get("content-type") || "").toLowerCase();
-          if (res.ok && !ctype.includes("text/html")) {
+          let externalApkUrl = "";
+          try {
+            const cfgRes = await fetch("/download/apk-config.json", { cache: "no-store" });
+            if (cfgRes.ok) {
+              const cfg = await cfgRes.json();
+              const candidate = typeof cfg.apkUrl === "string" ? cfg.apkUrl.trim() : "";
+              if (candidate.startsWith("https://")) {
+                externalApkUrl = candidate;
+              }
+            }
+          } catch (_) {}
+
+          if (externalApkUrl) {
             panelTitle.textContent = "Download iniciado! (personal-pro.apk)";
             platformGuide.textContent = `Ao concluir, abra personal-pro.apk, permita instalar deste navegador e cole seu código ${token} no app (ou toque em "Já tenho o app Android" acima).`;
-            const a = document.createElement("a");
-            a.href = apkPath;
-            a.download = "personal-pro.apk";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
+            window.location.href = externalApkUrl;
           } else {
-            panelTitle.textContent = "APK em publicação pelo seu Personal";
-            platformGuide.textContent = `O arquivo personal-pro.apk ainda está sendo enviado ao servidor. Copie seu código ${token} e aguarde o link de download ficar disponível.`;
+            const res = await fetch(apkPath, { method: "HEAD", cache: "no-store" });
+            const ctype = (res.headers.get("content-type") || "").toLowerCase();
+            if (res.ok && !ctype.includes("text/html")) {
+              panelTitle.textContent = "Download iniciado! (personal-pro.apk)";
+              platformGuide.textContent = `Ao concluir, abra personal-pro.apk, permita instalar deste navegador e cole seu código ${token} no app (ou toque em "Já tenho o app Android" acima).`;
+              const a = document.createElement("a");
+              a.href = apkPath;
+              a.download = "personal-pro.apk";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } else {
+              panelTitle.textContent = "APK em publicação pelo seu Personal";
+              platformGuide.textContent = `O link de download do personal-pro.apk ainda está sendo configurado. Copie seu código ${token} e aguarde um instante.`;
+            }
           }
         } catch (_) {
           panelTitle.textContent = "Não foi possível iniciar o download agora";

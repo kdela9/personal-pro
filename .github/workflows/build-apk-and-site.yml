@@ -8,7 +8,7 @@ on:
       - master
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build_and_publish:
@@ -91,24 +91,47 @@ jobs:
         run: |
           gradle :app:assembleDebug --no-daemon --no-configuration-cache
 
-      - name: Prepare personal-pro.apk for download
+      - name: Prepare personal-pro.apk
         run: |
-          mkdir -p hosting/public/download
-          cp app/build/outputs/apk/debug/app-debug.apk hosting/public/download/personal-pro.apk
-          ls -lh hosting/public/download/personal-pro.apk
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/personal-pro.apk
+          ls -lh dist/personal-pro.apk
 
       - name: Upload personal-pro.apk Artifact
         uses: actions/upload-artifact@v4
         with:
           name: personal-pro-apk
-          path: hosting/public/download/personal-pro.apk
+          path: dist/personal-pro.apk
           retention-days: 30
 
-      - name: Deploy Site + APK to Firebase Hosting (optional secret)
+      - name: Publish personal-pro.apk to GitHub Releases (Free CDN)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/personal-pro.apk --clobber
+          else
+            gh release create "$TAG" dist/personal-pro.apk \
+              --title "Personal Pro Android APK (v2.17.0)" \
+              --notes "Download oficial gratuito do Personal Pro para Android." \
+              --latest
+          fi
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/personal-pro.apk"
+          cat > hosting/public/download/apk-config.json <<EOF
+          {
+            "apkUrl": "${APK_URL}",
+            "version": "2.17.0"
+          }
+          EOF
+          echo "Configured free APK download URL: $APK_URL"
+
+      - name: Deploy Site to Firebase Hosting (Free Spark Plan)
         if: ${{ env.HAS_FIREBASE_SA == 'true' }}
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: gen-lang-client-0440452948
-          channelId: live
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          SA_FILE="$(mktemp)"
+          trap 'rm -f "$SA_FILE"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$SA_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" npx --yes firebase-tools deploy --only hosting --project gen-lang-client-0440452948 --non-interactive

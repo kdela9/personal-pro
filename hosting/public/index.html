@@ -848,26 +848,47 @@
           statusTitle.textContent = "Verificando pacote APK oficial...";
           statusText.textContent = "Conectando ao servidor seguro do PERSONAL PRO...";
           try {
-            const res = await fetch(apkPath, { method: "HEAD", cache: "no-store" });
-            const ctype = (res.headers.get("content-type") || "").toLowerCase();
-            if (res.ok && !ctype.includes("text/html")) {
+            let externalApkUrl = "";
+            try {
+              const cfgRes = await fetch("/download/apk-config.json", { cache: "no-store" });
+              if (cfgRes.ok) {
+                const cfg = await cfgRes.json();
+                const candidate = typeof cfg.apkUrl === "string" ? cfg.apkUrl.trim() : "";
+                if (candidate.startsWith("https://")) {
+                  externalApkUrl = candidate;
+                }
+              }
+            } catch (_) {}
+
+            if (externalApkUrl) {
               statusBox.style.borderColor = "rgba(34, 197, 94, 0.45)";
               statusBox.style.background = "rgba(34, 197, 94, 0.14)";
               statusBox.style.color = "#bbf7d0";
               statusTitle.textContent = "Download iniciado! (personal-pro.apk)";
               statusText.textContent = "Se o Chrome exibir aviso de segurança, toque em 'Fazer download mesmo assim' e depois abra o arquivo para instalar.";
-              const a = document.createElement("a");
-              a.href = apkPath;
-              a.download = "personal-pro.apk";
-              document.body.appendChild(a);
-              a.click();
-              a.remove();
+              window.location.href = externalApkUrl;
             } else {
-              statusBox.style.borderColor = "rgba(245, 158, 11, 0.45)";
-              statusBox.style.background = "rgba(245, 158, 11, 0.12)";
-              statusBox.style.color = "#fde68a";
-              statusTitle.textContent = "APK em processamento no servidor";
-              statusText.textContent = "O arquivo personal-pro.apk ainda não foi enviado para hosting/public/download/personal-pro.apk. Assim que for publicado no Firebase Hosting, o download funcionará automaticamente aqui.";
+              const res = await fetch(apkPath, { method: "HEAD", cache: "no-store" });
+              const ctype = (res.headers.get("content-type") || "").toLowerCase();
+              if (res.ok && !ctype.includes("text/html")) {
+                statusBox.style.borderColor = "rgba(34, 197, 94, 0.45)";
+                statusBox.style.background = "rgba(34, 197, 94, 0.14)";
+                statusBox.style.color = "#bbf7d0";
+                statusTitle.textContent = "Download iniciado! (personal-pro.apk)";
+                statusText.textContent = "Se o Chrome exibir aviso de segurança, toque em 'Fazer download mesmo assim' e depois abra o arquivo para instalar.";
+                const a = document.createElement("a");
+                a.href = apkPath;
+                a.download = "personal-pro.apk";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+              } else {
+                statusBox.style.borderColor = "rgba(245, 158, 11, 0.45)";
+                statusBox.style.background = "rgba(245, 158, 11, 0.12)";
+                statusBox.style.color = "#fde68a";
+                statusTitle.textContent = "APK em preparação";
+                statusText.textContent = "O link de download do personal-pro.apk ainda está sendo configurado. Tente novamente em instantes.";
+              }
             }
           } catch (_) {
             statusBox.style.borderColor = "rgba(245, 158, 11, 0.45)";

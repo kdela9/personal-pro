@@ -18,6 +18,7 @@
       "**/.git/**",
       "**/.env*",
       "**/node_modules/**",
+      "**/*.apk",
       "download/README.txt"
     ],
     "headers": [
