@@ -3,6 +3,8 @@ package com.example.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.Credential
@@ -23,6 +25,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,8 +36,10 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 
 private const val TAG = "Auth"
+private const val EXPECTED_FIREBASE_SHA1 = "8A:D2:D8:E6:7C:08:64:83:4A:FD:BD:26:A9:14:AC:A3:E5:68:8A:BB"
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -48,6 +53,24 @@ private tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+@Suppress("DEPRECATION")
+private fun getAppSigningSha1(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            info.signingInfo?.apkContentsSigners ?: info.signingInfo?.signingCertificateHistory
+        } else {
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
+    }
 }
 
 private fun isUserDismissal(message: String?): Boolean {
@@ -72,32 +95,49 @@ private fun isUserDismissal(message: String?): Boolean {
     return "cancelled by the user" in msg ||
         "canceled by the user" in msg ||
         "user canceled" in msg ||
-        "user cancelled" in msg
+        "user cancelled" in msg ||
+        "web context already presented" in msg
 }
 
-private fun formatAndroidAuthError(error: Throwable): String {
-    if (error is FirebaseNetworkException) {
+private fun isWebUserCancellation(error: Throwable): Boolean {
+    val msg = error.localizedMessage?.lowercase().orEmpty()
+    return "canceled by the user" in msg ||
+        "cancelled by the user" in msg ||
+        "web operation was canceled" in msg ||
+        "web operation was cancelled" in msg
+}
+
+private fun formatAndroidAuthError(context: Context, error: Throwable, primaryError: Throwable? = null): String {
+    if (error is FirebaseNetworkException || primaryError is FirebaseNetworkException) {
         return "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis e tente novamente."
     }
     if (error is FirebaseAuthException) {
-        return "Erro ao validar conta Google no servidor (${error.errorCode}). Tente novamente."
+        val detail = error.localizedMessage?.take(140).orEmpty()
+        return "Erro ao validar conta Google (${error.errorCode}): $detail"
     }
-    if (error is NoCredentialException) {
-        return "Nenhuma conta Google disponível neste aparelho. Verifique se há uma conta Google ativa nas Configurações do Android."
+    val runtimeSha1 = getAppSigningSha1(context)
+    val shaMismatchNote = if (!runtimeSha1.isNullOrBlank() && !runtimeSha1.equals(EXPECTED_FIREBASE_SHA1, ignoreCase = true)) {
+        " [SHA-1 do APK diferente: $runtimeSha1]"
+    } else {
+        ""
     }
+    val primaryRaw = primaryError?.localizedMessage?.trim().orEmpty()
     val raw = error.localizedMessage?.trim().orEmpty()
-    val lower = raw.lowercase()
+    val combined = listOf(primaryRaw, raw).filter { it.isNotBlank() }.distinct().joinToString(" | ")
+    val lower = combined.lowercase()
     return when {
         "reauth" in lower || "[16]" in lower ->
-            "O Google Play Services pediu reautenticação da conta ($raw). Tente novamente ou atualize o Google Play Services."
+            "O Google Play Services recusou o login ($combined).$shaMismatchNote Tente novamente pelo botão do navegador abaixo."
         "[28444]" in lower || "developer" in lower || "not set up" in lower ->
-            "Assinatura do app não reconhecida no Google Sign-In ($raw). Instale a versão oficial mais recente do site."
+            "Assinatura do app não reconhecida no Google Sign-In ($combined).$shaMismatchNote"
         "network" in lower ->
             "Falha de rede ao conectar com o Google. Verifique sua conexão e tente novamente."
-        raw.isNotBlank() ->
-            "Não foi possível concluir o login Google: $raw"
+        error is NoCredentialException || primaryError is NoCredentialException ->
+            "Nenhuma conta Google retornada pelo Play Services ($combined).$shaMismatchNote Toque em \"Entrar com Google pelo Navegador\" abaixo."
+        combined.isNotBlank() ->
+            "Não foi possível concluir o login Google: $combined$shaMismatchNote"
         else ->
-            "Falha na autenticação com Google. Tente novamente."
+            "Falha na autenticação com Google.$shaMismatchNote Tente novamente."
     }
 }
 
@@ -115,6 +155,26 @@ private suspend fun signInWithGoogleCredential(cred: Credential): Result<Unit> {
     return Result.success(Unit)
 }
 
+private suspend fun launchGoogleBrowserOAuth(activity: Activity): Result<Unit> {
+    val pending = Firebase.auth.pendingAuthResult
+    if (pending != null) {
+        pending.await()
+        if (Firebase.auth.currentUser != null) {
+            return Result.success(Unit)
+        }
+    }
+    val provider = OAuthProvider.newBuilder("google.com")
+        .setScopes(listOf("email", "profile"))
+        .addCustomParameter("prompt", "select_account")
+        .build()
+    Firebase.auth.startActivityForSignInWithProvider(activity, provider).await()
+    return if (Firebase.auth.currentUser != null) {
+        Result.success(Unit)
+    } else {
+        Result.failure(IllegalStateException("Sessão Google não confirmada após retorno do navegador."))
+    }
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -130,21 +190,37 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onUnauthenticated()
-        return
-    }
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(true)
-        .setServerClientId(clientId)
-        .setAutoSelectEnabled(true)
-        .build()
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(googleIdOption)
-        .build()
     scope.launch {
+        try {
+            // Complete any pending browser OAuth redirect if Android recreated the Activity during sign-in
+            val pending = Firebase.auth.pendingAuthResult
+            if (pending != null) {
+                pending.await()
+                if (Firebase.auth.currentUser != null) {
+                    onAuthSuccess()
+                    return@launch
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Pending OAuth result ignored: ${e.message}")
+        }
+
+        val clientId = try {
+            context.getString(R.string.default_web_client_id)
+        } catch (_: Exception) {
+            onUnauthenticated()
+            return@launch
+        }
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(true)
+            .setServerClientId(clientId)
+            .setAutoSelectEnabled(true)
+            .build()
+        val request = GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
         try {
             val cred = credentialManager.getCredential(activity, request).credential
             signInWithGoogleCredential(cred)
@@ -154,6 +230,37 @@ fun attemptAutoSignIn(
             throw e
         } catch (_: Exception) {
             onUnauthenticated()
+        }
+    }
+}
+
+fun onGoogleBrowserSignInClicked(
+    context: Context,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit,
+    scope: CoroutineScope,
+    onAuthCancelled: () -> Unit = {}
+) {
+    val activity = context.findActivity()
+    if (activity == null) {
+        onAuthError("Não foi possível localizar a Activity para abrir o login Google.")
+        return
+    }
+    scope.launch {
+        try {
+            launchGoogleBrowserOAuth(activity)
+                .onSuccess { onAuthSuccess() }
+                .onFailure { err -> onAuthError(formatAndroidAuthError(context, err)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (isWebUserCancellation(e)) {
+                Log.w(TAG, "Google Browser OAuth cancelled by user: ${e.message}")
+                onAuthCancelled()
+            } else {
+                Log.e(TAG, "Google Browser OAuth failed", e)
+                onAuthError(formatAndroidAuthError(context, e))
+            }
         }
     }
 }
@@ -184,18 +291,19 @@ fun onGoogleSignInClicked(
         .addCredentialOption(primaryOption)
         .build()
 
-    // Fallback request: separate single-option GetGoogleIdOption for devices where Play Services aborts SignInWithGoogle
-    val fallbackOption = GetGoogleIdOption.Builder()
+    // Secondary Credential Manager request: separate single-option GetGoogleIdOption
+    val secondaryOption = GetGoogleIdOption.Builder()
         .setFilterByAuthorizedAccounts(false)
         .setServerClientId(clientId)
         .setAutoSelectEnabled(false)
         .build()
-    val fallbackRequest = GetCredentialRequest.Builder()
-        .addCredentialOption(fallbackOption)
+    val secondaryRequest = GetCredentialRequest.Builder()
+        .addCredentialOption(secondaryOption)
         .build()
 
     scope.launch {
-        val credential: Credential = try {
+        var primaryFailure: Throwable? = null
+        val credential: Credential? = try {
             credentialManager.getCredential(activity, primaryRequest).credential
         } catch (e: CancellationException) {
             throw e
@@ -205,61 +313,83 @@ fun onGoogleSignInClicked(
                 onAuthCancelled()
                 return@launch
             }
-            // Non-user Play Services cancellation (e.g., [16] reauth failure) -> try fallback request once
+            primaryFailure = e
             try {
-                credentialManager.getCredential(activity, fallbackRequest).credential
+                credentialManager.getCredential(activity, secondaryRequest).credential
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (fe: GetCredentialCancellationException) {
-                Log.w(TAG, "Fallback Google Sign-In cancelled: ${fe.message}", fe)
-                if (isUserDismissal(fe.message)) {
+            } catch (se: GetCredentialCancellationException) {
+                Log.w(TAG, "Secondary Google Sign-In cancelled: ${se.message}", se)
+                if (isUserDismissal(se.message)) {
                     onAuthCancelled()
-                } else {
-                    onAuthError(formatAndroidAuthError(fe))
+                    return@launch
                 }
-                return@launch
-            } catch (fe: Exception) {
-                Log.e(TAG, "Fallback Google Sign-In failed", fe)
-                onAuthError(formatAndroidAuthError(fe))
-                return@launch
+                null
+            } catch (se: Exception) {
+                Log.w(TAG, "Secondary Google Sign-In failed: ${se.message}", se)
+                null
             }
         } catch (e: GetCredentialException) {
             Log.w(TAG, "Primary Google Sign-In failed (${e.javaClass.simpleName}): ${e.message}", e)
+            primaryFailure = e
             try {
-                credentialManager.getCredential(activity, fallbackRequest).credential
+                credentialManager.getCredential(activity, secondaryRequest).credential
             } catch (ce: CancellationException) {
                 throw ce
-            } catch (fe: GetCredentialCancellationException) {
-                Log.w(TAG, "Fallback Google Sign-In cancelled: ${fe.message}", fe)
-                if (isUserDismissal(fe.message)) {
+            } catch (se: GetCredentialCancellationException) {
+                Log.w(TAG, "Secondary Google Sign-In cancelled: ${se.message}", se)
+                if (isUserDismissal(se.message)) {
                     onAuthCancelled()
-                } else {
-                    onAuthError(formatAndroidAuthError(fe))
+                    return@launch
                 }
-                return@launch
-            } catch (fe: Exception) {
-                Log.e(TAG, "Fallback Google Sign-In failed", fe)
-                onAuthError(formatAndroidAuthError(fe))
-                return@launch
+                null
+            } catch (se: Exception) {
+                Log.w(TAG, "Secondary Google Sign-In failed: ${se.message}", se)
+                null
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed unexpectedly", e)
-            onAuthError(formatAndroidAuthError(e))
+            Log.e(TAG, "Primary Google Sign-In failed unexpectedly", e)
+            primaryFailure = e
+            null
+        }
+
+        if (credential != null) {
+            try {
+                signInWithGoogleCredential(credential)
+                    .onSuccess { onAuthSuccess() }
+                    .onFailure { err ->
+                        Log.e(TAG, "Firebase signInWithCredential rejected credential", err)
+                        onAuthError(formatAndroidAuthError(context, err, primaryFailure))
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Firebase signInWithCredential failed", e)
+                onAuthError(formatAndroidAuthError(context, e, primaryFailure))
+            }
             return@launch
         }
 
+        // Seamless automatic fallback: when Play Services Credential Manager fails (e.g. NoCredentialException,
+        // [16] Account reauth failed, or no Google account configured in Android Settings), launch Firebase's
+        // official Google OAuth flow via Custom Tabs so the user can sign in with any Google account directly.
         try {
-            signInWithGoogleCredential(credential)
+            Log.i(TAG, "Credential Manager unavailable (${primaryFailure?.message}); launching Firebase Google OAuth fallback.")
+            launchGoogleBrowserOAuth(activity)
                 .onSuccess { onAuthSuccess() }
                 .onFailure { err ->
-                    Log.e(TAG, "Firebase signInWithCredential rejected credential", err)
-                    onAuthError(formatAndroidAuthError(err))
+                    onAuthError(formatAndroidAuthError(context, err, primaryFailure))
                 }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Firebase signInWithCredential failed", e)
-            onAuthError(formatAndroidAuthError(e))
+            if (isWebUserCancellation(e)) {
+                Log.w(TAG, "Google Browser OAuth fallback cancelled by user: ${e.message}")
+                onAuthCancelled()
+            } else {
+                Log.e(TAG, "Google Browser OAuth fallback failed", e)
+                onAuthError(formatAndroidAuthError(context, e, primaryFailure))
+            }
         }
     }
 }

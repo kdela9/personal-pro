@@ -67,6 +67,7 @@ import androidx.credentials.CredentialManager
 import com.example.BuildConfig
 import com.example.R
 import com.example.auth.attemptAutoSignIn
+import com.example.auth.onGoogleBrowserSignInClicked
 import com.example.auth.onGoogleSignInClicked
 import com.example.data.RoleMode
 import com.example.ui.components.AuraGymLoadingScreen
@@ -175,6 +176,34 @@ fun Screen01Auth(
             onAuthCancelled = {
                 signingIn = false
                 faceIdScanning = false
+            },
+            scope = scope
+        )
+    }
+
+    fun triggerGoogleBrowserSignIn(roleOverride: RoleMode? = null, manualToken: String? = null) {
+        if (signingIn) return
+        HapticFeedback.tap(context)
+        errorMessage = null
+        if (!manualToken.isNullOrBlank()) {
+            onManualInviteToken(manualToken)
+        }
+        val finalRole = roleOverride ?: targetRole
+        signingIn = true
+        faceIdScanning = false
+        onGoogleBrowserSignInClicked(
+            context = context,
+            onAuthSuccess = {
+                signingIn = false
+                HapticFeedback.setComplete(context)
+                onAuthSuccess(finalRole)
+            },
+            onAuthError = { msg ->
+                signingIn = false
+                errorMessage = msg
+            },
+            onAuthCancelled = {
+                signingIn = false
             },
             scope = scope
         )
@@ -383,22 +412,49 @@ fun Screen01Auth(
                     }
 
                     AnimatedVisibility(visible = errorMessage != null) {
-                        Column {
-                            Spacer(Modifier.height(12.dp))
-                            Row(
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Spacer(Modifier.height(10.dp))
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(CrimsonAlert.copy(alpha = 0.12f))
                                     .border(1.dp, CrimsonBorder, RoundedCornerShape(12.dp))
                                     .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
                                     text = errorMessage.orEmpty(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CrimsonAlert
                                 )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(ImperialGold.copy(alpha = 0.18f))
+                                        .border(1.dp, VipGoldBorderBrush, RoundedCornerShape(10.dp))
+                                        .clickable(enabled = !signingIn) {
+                                            triggerGoogleBrowserSignIn()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                                        .testTag("auth_google_browser_fallback_button"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Language,
+                                        contentDescription = "Entrar com Google pelo Navegador",
+                                        tint = ChampagneGold,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Entrar com Google pelo Navegador",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = ChampagneGold
+                                    )
+                                }
                             }
                         }
                     }
