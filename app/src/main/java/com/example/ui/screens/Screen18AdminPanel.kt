@@ -264,7 +264,7 @@ fun Screen18AdminPanel(
                                 value = releaseNameInput,
                                 onValueChange = { releaseNameInput = it.take(20) },
                                 label = "Nome da Versão",
-                                placeholder = "2.18.0",
+                                placeholder = "2.19.0",
                                 modifier = Modifier.weight(1f),
                                 tag = "admin_release_name_input"
                             )

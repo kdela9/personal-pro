@@ -361,8 +361,8 @@ private fun PersonalProAuthenticatedApp(
     val profile = (profileState as? UiState.Success)?.data
     val students = (studentsState as? UiState.Success)?.data.orEmpty()
     val workouts = (workoutsState as? UiState.Success)?.data.orEmpty()
-    val activeStudent = if (isExternalStudent) {
-        students.firstOrNull { it.id == studentLink?.studentId } ?: students.firstOrNull()
+    val activeStudent = if (studentLink != null) {
+        students.firstOrNull { it.id == studentLink.studentId } ?: students.firstOrNull()
     } else {
         null
     }

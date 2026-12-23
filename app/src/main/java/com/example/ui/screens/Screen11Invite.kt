@@ -456,8 +456,7 @@ fun Screen11Invite(
                         val canActivate = studentName.isNotBlank() &&
                             !isClaimedByAnother &&
                             inviteLookupState !is InviteLookupState.Loading &&
-                            isExternalAccountRedeem &&
-                            externalTicket != null
+                            isExternalAccountRedeem
 
                         GoldFlowButton(
                             text = "Conectar com ${resolvedTrainerName.substringBefore(" ")}",

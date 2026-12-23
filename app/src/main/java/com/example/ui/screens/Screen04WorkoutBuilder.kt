@@ -1435,7 +1435,7 @@ private fun AddExerciseDialog(
                             restSec = (rest.toLongOrNull() ?: 60L).coerceIn(15L, 300L),
                             tempo = tempo.trim().ifBlank { "3-1-1-0" },
                             demoVideoUri = demoVideoUri,
-                            customByTrainer = if (isEditing) (initialExercise?.customByTrainer == true || demoVideoUri.isNotBlank()) else true,
+                            customByTrainer = if (isEditing) (initialExercise.customByTrainer || demoVideoUri.isNotBlank()) else true,
                             executionCues = cues.trim()
                         )
                     )

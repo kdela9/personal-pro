@@ -169,7 +169,7 @@ fun Screen08StudentWaiting(
             if (pendingPayment != null && !trainerProfile?.pixKey.isNullOrBlank()) {
                 StudentPendingPixBanner(
                     payment = pendingPayment,
-                    trainerProfile = trainerProfile!!
+                    trainerProfile = trainerProfile
                 )
             }
 

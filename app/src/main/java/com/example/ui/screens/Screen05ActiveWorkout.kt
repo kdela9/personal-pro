@@ -382,7 +382,7 @@ fun Screen05ActiveWorkout(
                 item {
                     StudentPendingPixBanner(
                         payment = pendingPayment,
-                        trainerProfile = trainerProfile!!
+                        trainerProfile = trainerProfile
                     )
                 }
             }
@@ -1066,7 +1066,7 @@ private fun NextTrainingDayLockedView(
 
             if (pendingPayment != null && !trainerProfile?.pixKey.isNullOrBlank()) {
                 item {
-                    StudentPendingPixBanner(payment = pendingPayment, trainerProfile = trainerProfile!!)
+                    StudentPendingPixBanner(payment = pendingPayment, trainerProfile = trainerProfile)
                 }
             }
 

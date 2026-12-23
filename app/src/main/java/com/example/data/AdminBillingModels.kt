@@ -86,7 +86,7 @@ fun evaluateTrainerAccess(
     }
 
     if (profile?.freeAccessGranted == true || profile?.subscriptionStatus == SubscriptionStatus.FREE_VIP.name) {
-        val note = profile?.freeAccessNote?.trim().orEmpty()
+        val note = profile.freeAccessNote.trim()
         return TrainerAccessStatus(
             hasFullAccess = true,
             isBillingRequiredNow = false,

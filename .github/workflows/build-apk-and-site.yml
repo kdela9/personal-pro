@@ -68,6 +68,8 @@ jobs:
               echo "Generated debug.keystore SHA-1: $SHA1"
             fi
           fi
+          KEYSTORE_SHA1="$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep 'SHA1:' | awk '{print $2}')"
+          echo "Using debug.keystore SHA-1: $KEYSTORE_SHA1"
 
       - name: Prepare Android SDK (36.1)
         run: |
@@ -91,10 +93,29 @@ jobs:
         run: |
           gradle :app:assembleDebug --no-daemon --no-configuration-cache
 
-      - name: Prepare personal-pro.apk
+      - name: Sign (v1+v2+v3), Verify & Prepare personal-pro.apk
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/personal-pro.apk
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$SDK_DIR/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          ZIPALIGN="$(find "$SDK_DIR/build-tools" -name zipalign -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" sign \
+              --ks debug.keystore \
+              --ks-key-alias androiddebugkey \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              dist/personal-pro.apk
+            rm -f dist/personal-pro.apk.idsig
+            "$APKSIGNER" verify --verbose --print-certs dist/personal-pro.apk
+          fi
+          if [ -n "$ZIPALIGN" ]; then
+            "$ZIPALIGN" -c -P 16 -v 4 dist/personal-pro.apk | tail -n 5
+          fi
           ls -lh dist/personal-pro.apk
 
       - name: Upload personal-pro.apk Artifact
@@ -111,18 +132,18 @@ jobs:
           TAG="latest-apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/personal-pro.apk --clobber
-            gh release edit "$TAG" --title "Personal Pro Android APK (v2.18.0)"
+            gh release edit "$TAG" --title "Personal Pro Android APK (v2.19.0)"
           else
             gh release create "$TAG" dist/personal-pro.apk \
-              --title "Personal Pro Android APK (v2.18.0)" \
+              --title "Personal Pro Android APK (v2.19.0)" \
               --notes "Download oficial gratuito do Personal Pro para Android." \
               --latest
           fi
-          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/personal-pro.apk"
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/personal-pro.apk?v=2.19.0"
           cat > hosting/public/download/apk-config.json <<EOF
           {
             "apkUrl": "${APK_URL}",
-            "version": "2.18.0"
+            "version": "2.19.0"
           }
           EOF
           echo "Configured free APK download URL: $APK_URL"
