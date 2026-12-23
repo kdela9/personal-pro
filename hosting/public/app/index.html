@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Personal Pro" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
+  <title>PERSONAL PRO — App iPhone (iOS) &amp; Web</title>
+  <style>
+    :root {
+      --gold-300: #f5e27a;
+      --gold-400: #e5c54f;
+      --gold-500: #d4af37;
+      --bg: #0b0b0d;
+      --surface: rgba(24, 24, 29, 0.88);
+      --surface-hi: rgba(34, 34, 42, 0.94);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(212, 175, 55, 0.44);
+      --text: #f5f5f7;
+      --muted: #a1a1aa;
+      --emerald: #22c55e;
+      --crimson: #ef4444;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(212, 175, 55, 0.16), transparent 44%),
+        linear-gradient(180deg, #0b0b0d 0%, #121216 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+    .shell { max-width: 520px; margin: 0 auto; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 2px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245,226,122,0.22), rgba(212,175,55,0.08));
+      border: 1px solid var(--border-gold);
+      display: grid; place-items: center; font-weight: 900; color: var(--gold-300); font-size: 14px;
+    }
+    .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--gold-400); }
+    .title { font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 22px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.gold { border-color: var(--border-gold); box-shadow: 0 14px 36px rgba(0,0,0,0.45); }
+    .btn {
+      width: 100%; border: none; border-radius: 15px; padding: 13px 16px;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: transform 0.16s var(--ease), opacity 0.16s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, #f5e27a, #d4af37); color: #0b0b0d; }
+    .btn-glass { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); }
+    .btn-emerald { background: rgba(34,197,94,0.18); border: 1px solid rgba(34,197,94,0.45); color: #bbf7d0; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+      background: rgba(212,175,55,0.14); border: 1px solid var(--border-gold); color: var(--gold-300);
+    }
+    .pill.green { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.4); color: #86efac; }
+    .pill.sky { background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.4); color: #bae6fd; }
+    .input {
+      width: 100%; padding: 12px 14px; border-radius: 14px;
+      background: rgba(11,11,13,0.75); border: 1px solid var(--border);
+      color: var(--text); font-size: 14px; outline: none;
+    }
+    .input:focus { border-color: var(--gold-500); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: rgba(212,175,55,0.2); border-color: var(--border-gold); color: var(--gold-300); }
+    .muted { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .ex-row {
+      padding: 12px; border-radius: 16px; background: rgba(255,255,255,0.035);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+    }
+    .set-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .set-btn {
+      min-width: 44px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: var(--text); font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .set-btn.done { background: rgba(34,197,94,0.22); border-color: rgba(34,197,94,0.55); color: #86efac; }
+    .rest-banner {
+      position: sticky; top: 8px; z-index: 40;
+      padding: 10px 14px; border-radius: 16px;
+      background: rgba(18, 18, 24, 0.96); border: 1px solid var(--border-gold);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+    }
+    .progress-track {
+      width: 100%; height: 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.28s var(--ease); }
+    .macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .macro-box {
+      padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px;
+    }
+    .meal-item {
+      padding: 12px; border-radius: 16px; background: rgba(255,255,255,0.035);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .meal-item.done { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.10); }
+    .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 52dvh; overflow-y: auto; padding: 4px 2px; }
+    .bubble {
+      max-width: 84%; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.4;
+      display: flex; flex-direction: column; gap: 4px; word-break: break-word;
+    }
+    .bubble.mine {
+      align-self: flex-end; background: rgba(212,175,55,0.22);
+      border: 1px solid var(--border-gold); border-bottom-right-radius: 4px;
+    }
+    .bubble.theirs {
+      align-self: flex-start; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); border-bottom-left-radius: 4px;
+    }
+    .bubble-meta { font-size: 10px; color: var(--muted); }
+    .chat-photo {
+      width: 100%; max-width: 240px; max-height: 240px; object-fit: cover;
+      border-radius: 12px; border: 1px solid var(--border); cursor: pointer;
+    }
+    .chat-composer { display: flex; gap: 8px; align-items: center; }
+    .ios-install {
+      display: none; padding: 12px 14px; border-radius: 18px;
+      background: linear-gradient(135deg, rgba(212,175,55,0.16), rgba(24,24,29,0.9));
+      border: 1px solid var(--border-gold); font-size: 12.5px; color: var(--text);
+    }
+    .ios-install.show { display: flex; flex-direction: column; gap: 6px; }
+    .tabbar {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(500px, calc(100% - 20px));
+      background: rgba(20, 20, 25, 0.94);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-gold); border-radius: 24px;
+      padding: 6px; display: none; grid-template-columns: repeat(5, 1fr); gap: 3px;
+      z-index: 60; box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+    }
+    .tabbar.show { display: grid; }
+    .tab-btn {
+      position: relative;
+      border: none; background: transparent; color: var(--muted); border-radius: 18px;
+      padding: 8px 2px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .tab-btn.active { background: rgba(212,175,55,0.18); color: var(--gold-300); }
+    .tab-badge {
+      position: absolute; top: 3px; right: 10px;
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--crimson); color: #fff; font-size: 10px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 90;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 460px; background: #141419; border: 1px solid var(--border-gold);
+      border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    video { width: 100%; border-radius: 14px; background: #000; max-height: 55dvh; }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 80;
+      background: #1b1b22; border: 1px solid var(--border-gold); color: var(--gold-300);
+      padding: 10px 16px; border-radius: 14px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6); max-width: calc(100% - 32px); text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">PP</div>
+        <div>
+          <div class="eyebrow">iPhone iOS &amp; Web App</div>
+          <div class="title">PERSONAL PRO</div>
+        </div>
+      </div>
+      <span class="pill" id="versionPill">v2.17.0</span>
+    </header>
+
+    <!-- iPhone Safari Home Screen Install Banner -->
+    <section class="ios-install" id="iosInstallBanner">
+      <div class="row">
+        <strong style="color: var(--gold-300);">Instalar como App no iPhone</strong>
+        <button class="chip" id="dismissIosBanner" type="button">Fechar</button>
+      </div>
+      <span class="muted">No Safari do iPhone, toque em <strong>Compartilhar (↑)</strong> e depois em <strong>"Adicionar à Tela de Início"</strong> para abrir em tela cheia como app nativo.</span>
+    </section>
+
+    <!-- AUTH GATE -->
+    <section id="authSection" class="card gold">
+      <span class="pill green" style="align-self:flex-start;">Mesma Nuvem do App Android</span>
+      <h1 style="font-size:22px; font-weight:900;">Entre com sua Conta Google</h1>
+      <p class="muted">
+        Seus treinos A/B/C/D/E, plano alimentar &amp; macros, chat direto com seu Personal, vídeos na nuvem, água e sono sincronizam em tempo real entre iPhone e Android.
+      </p>
+      <div id="pendingInviteNotice" class="card hidden" style="padding:12px; border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.10);">
+        <div class="eyebrow" style="color:#86efac;">Convite Detectado</div>
+        <div style="font-size:13px;" id="pendingInviteText"></div>
+      </div>
+      <button class="btn btn-gold" id="googleSignInBtn" type="button">Continuar com Google</button>
+      <p class="muted" id="authError" style="color:#fca5a5;"></p>
+      <a class="muted" href="/privacidade/" style="text-align:center; text-decoration:underline;">Política de Privacidade (LGPD)</a>
+    </section>
+
+    <!-- MAIN APP CONTAINER -->
+    <main id="appMain" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Mode / Role Bar -->
+      <section class="card" style="padding:12px 14px;">
+        <div class="row">
+          <div>
+            <div class="eyebrow" id="userRoleBadge">Carregando...</div>
+            <div style="font-size:15px; font-weight:800;" id="userDisplayName">—</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="chip" id="signOutBtn" type="button">Sair</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Rest Timer Sticky Banner -->
+      <div id="restBanner" class="rest-banner hidden">
+        <div>
+          <div class="eyebrow">Descanso Ativo</div>
+          <strong id="restTimerValue" style="font-size:18px; color:var(--gold-300);">01:00</strong>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="chip" id="restAdd15Btn" type="button">+15s</button>
+          <button class="chip active" id="restSkipBtn" type="button">Pular</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: WORKOUTS (A/B/C/D/E) / TRAINER DASHBOARD -->
+      <section id="tabHome" style="display:flex; flex-direction:column; gap:12px;"></section>
+
+      <!-- TAB 2: DIET & HABITS -->
+      <section id="tabHabits" class="hidden" style="display:flex; flex-direction:column; gap:12px;"></section>
+
+      <!-- TAB 3: DIRECT CHAT -->
+      <section id="tabChat" class="hidden" style="display:flex; flex-direction:column; gap:12px;"></section>
+
+      <!-- TAB 4: 24-EXERCISE LIBRARY -->
+      <section id="tabLibrary" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="card gold">
+          <div class="row">
+            <div>
+              <div class="eyebrow">Videoteca Completa</div>
+              <div style="font-size:17px; font-weight:900;">24 Exercícios Biomecânicos</div>
+            </div>
+            <span class="pill" id="libCountPill">24</span>
+          </div>
+          <input class="input" id="libSearch" type="search" placeholder="Buscar exercício, músculo ou aparelho..." />
+          <div class="chips" id="libGroupChips"></div>
+        </div>
+        <div id="libList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <!-- TAB 5: INVITE & ACCOUNT -->
+      <section id="tabAccount" class="hidden" style="display:flex; flex-direction:column; gap:12px;"></section>
+    </main>
+  </div>
+
+  <!-- Bottom Floating iOS Tab Bar (5 tabs) -->
+  <nav class="tabbar" id="bottomTabBar">
+    <button class="tab-btn active" data-tab="home" type="button"><span>🏋️</span><span>Treino</span></button>
+    <button class="tab-btn" data-tab="habits" type="button"><span>🥗</span><span>Dieta</span></button>
+    <button class="tab-btn" data-tab="chat" type="button">
+      <span>💬</span><span>Chat</span>
+      <span class="tab-badge hidden" id="chatUnreadBadge">0</span>
+    </button>
+    <button class="tab-btn" data-tab="library" type="button"><span>🎬</span><span>Biblio</span></button>
+    <button class="tab-btn" data-tab="account" type="button"><span>👤</span><span>Perfil</span></button>
+  </nav>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="toast hidden"></div>
+
+  <!-- Cloud Video Modal (plays Personal Trainer chunked Firestore MP4s on iPhone!) -->
+  <div class="modal-backdrop" id="videoModal">
+    <div class="modal-card">
+      <div class="row">
+        <div>
+          <div class="eyebrow">Vídeo na Nuvem do Personal</div>
+          <strong id="videoModalTitle" style="font-size:16px;">Demonstração</strong>
+        </div>
+        <button class="chip" id="closeVideoModal" type="button">Fechar</button>
+      </div>
+      <div id="videoStatus" class="muted">Carregando vídeo da nuvem...</div>
+      <video id="cloudVideoPlayer" playsinline controls class="hidden"></video>
+    </div>
+  </div>
+
+  <!-- Fullscreen Chat Photo Modal -->
+  <div class="modal-backdrop" id="photoModal">
+    <div class="modal-card">
+      <div class="row">
+        <strong style="font-size:15px;">Foto do Chat Direto</strong>
+        <button class="chip" id="closePhotoModal" type="button">Fechar</button>
+      </div>
+      <img id="photoModalImg" alt="Foto ampliada" style="width:100%; max-height:70dvh; object-fit:contain; border-radius:14px; background:#000;" />
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+      getRedirectResult, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      initializeFirestore, doc, getDoc, getDocs, setDoc, addDoc, updateDoc,
+      collection, query, where, onSnapshot, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { PERSONAL_PRO_FIREBASE_CONFIG, PERSONAL_PRO_FIRESTORE_DB_ID } from "./firebase-config.js";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    // iOS Safari Add-to-Home-Screen prompt
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const iosBanner = document.getElementById("iosInstallBanner");
+    if (isIos && !isStandalone) iosBanner.classList.add("show");
+    document.getElementById("dismissIosBanner").addEventListener("click", () => iosBanner.classList.remove("show"));
+
+    // Extract invite token from URL (?token=... or ?invite=... or /p/COACH/TOKEN)
+    const params = new URLSearchParams(window.location.search);
+    let pendingToken = (params.get("token") || params.get("invite") || params.get("code") || "").trim().toUpperCase();
+    if (!pendingToken) {
+      const segs = window.location.pathname.split("/").filter(Boolean);
+      const pIdx = segs.findIndex((s) => s.toLowerCase() === "p" || s.toLowerCase() === "invite");
+      if (pIdx >= 0 && segs[pIdx + 2]) pendingToken = segs[pIdx + 2].trim().toUpperCase();
+      else if (pIdx >= 0 && segs[pIdx + 1] && segs[pIdx].toLowerCase() === "invite") pendingToken = segs[pIdx + 1].trim().toUpperCase();
+    }
+    if (pendingToken) {
+      document.getElementById("pendingInviteNotice").classList.remove("hidden");
+      document.getElementById("pendingInviteText").textContent = "Código de convite pronto para vincular: " + pendingToken;
+    }
+
+    const app = initializeApp(PERSONAL_PRO_FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = initializeFirestore(app, {}, PERSONAL_PRO_FIRESTORE_DB_ID);
+    const provider = new GoogleAuthProvider();
+
+    const SPLIT_ORDER = ["A", "B", "C", "D", "E"];
+    const SLEEP_QUALITIES = [
+      { key: "OTIMO", label: "Ótimo" },
+      { key: "BOM", label: "Bom" },
+      { key: "REGULAR", label: "Regular" },
+      { key: "BAIXO", label: "Baixo" }
+    ];
+
+    const LIBRARY = [
+      { title: "Supino Inclinado com Halteres", group: "Peito", eq: "Banco 30° + Halteres", tempo: "3-1-1", cue: "Escápulas retraídas, cotovelos a 45° do tronco, desça em 3s." },
+      { title: "Supino Reto com Barra Olímpica", group: "Peito", eq: "Banco Reto + Barra", tempo: "3-1-1", cue: "Pés firmes, desça na linha média do peitoral sem quicar." },
+      { title: "Crucifixo Inclinado / Peck Deck", group: "Peito", eq: "Halteres / Máquina", tempo: "3-1-2", cue: "Cotovelos semiflexionados fixos, alongue bem e feche no centro." },
+      { title: "Crossover na Polia Alta", group: "Peito", eq: "Polia Dupla", tempo: "2-1-2", cue: "Tronco estável a 20°, contraia o peitoral inferior por 1s." },
+      { title: "Remada Curvada Biomecânica", group: "Costas", eq: "Barra / Halteres", tempo: "2-1-2", cue: "Coluna neutra a 45°, puxe com os cotovelos rentes ao tronco." },
+      { title: "Puxada Alta na Polia (Dorsal)", group: "Costas", eq: "Polia Alta", tempo: "2-1-2", cue: "Deprima ombros antes de puxar a barra ao peitoral superior." },
+      { title: "Remada Baixa Triângulo na Polia", group: "Costas", eq: "Polia Baixa", tempo: "2-1-3", cue: "Peito aberto, traga o triângulo ao umbigo fechando escápulas." },
+      { title: "Barra Fixa Pronada / Graviton", group: "Costas", eq: "Barra Fixa", tempo: "3-1-1", cue: "Conduza o peito até a barra apontando cotovelos para baixo." },
+      { title: "Agachamento Livre com Barra", group: "Pernas", eq: "Rack + Barra", tempo: "3-1-1", cue: "Joelhos alinhados à ponta dos pés, lombar neutra no fundo." },
+      { title: "Leg Press 45° Biomecânico", group: "Pernas", eq: "Leg Press 45°", tempo: "3-1-1", cue: "Lombar colada no encosto, não trave os joelhos no topo." },
+      { title: "Afundo Búlgaro com Halteres", group: "Pernas", eq: "Banco + Halteres", tempo: "3-1-1", cue: "Desça verticalmente empurrando pelo calcanhar da frente." },
+      { title: "Cadeira Extensora", group: "Pernas", eq: "Extensora", tempo: "2-1-3", cue: "Segure 1s no topo estendido e controle a descida em 3s." },
+      { title: "Elevação Pélvica com Barra (Hip Thrust)", group: "Glúteos", eq: "Banco + Barra", tempo: "2-2-1", cue: "Alinhe joelhos, quadril e ombros segurando 2s no topo." },
+      { title: "Stiff com Barra / Halteres", group: "Glúteos", eq: "Barra / Halteres", tempo: "3-1-1", cue: "Empurre o quadril para trás com barra rente às coxas." },
+      { title: "Mesa Flexora (Isquiotibiais)", group: "Glúteos", eq: "Mesa Flexora", tempo: "2-1-3", cue: "Quadril colado no banco durante toda a flexão." },
+      { title: "Elevação Lateral no Plano Escapular", group: "Ombros", eq: "Halteres / Cabo", tempo: "2-1-2", cue: "Eleve até a linha do ombro sem encolher o trapézio." },
+      { title: "Desenvolvimento Militar com Halteres", group: "Ombros", eq: "Banco 80° + Halteres", tempo: "3-1-1", cue: "Empurre acima da cabeça mantendo abdômen travado." },
+      { title: "Crucifixo Invertido", group: "Ombros", eq: "Peck Deck / Halteres", tempo: "2-1-2", cue: "Abra em arco amplo focando no deltoide posterior." },
+      { title: "Rosca Bíceps Estrita com Halteres", group: "Braços", eq: "Halteres", tempo: "2-1-3", cue: "Cotovelos fixos ao lado do tronco, descida lenta em 3s." },
+      { title: "Rosca Martelo (Braquial)", group: "Braços", eq: "Halteres / Corda", tempo: "2-1-2", cue: "Pegada neutra sem avançar o cotovelo para frente." },
+      { title: "Tríceps Pulley / Corda na Polia", group: "Braços", eq: "Polia Alta", tempo: "2-1-2", cue: "Cotovelos travados nas costelas, abra a corda no final." },
+      { title: "Tríceps Francês / Testa", group: "Braços", eq: "Polia / Barra W", tempo: "3-1-1", cue: "Alongue bem a cabeça longa atrás da cabeça." },
+      { title: "Prancha Isométrica & Core", group: "Core", eq: "Colchonete", tempo: "Isometria", cue: "Tornozelos, quadril e ombros alinhados com respiração ativa." },
+      { title: "Abdominal Infra / Prancha Dinâmica", group: "Core", eq: "Colchonete", tempo: "2-1-2", cue: "Expire aproximando pelve das costelas sem compensar lombar." }
+    ];
+
+    const state = {
+      user: null,
+      role: "student", // "student" | "trainer"
+      link: null, // { studentAuthUid, trainerUid, studentId, inviteToken }
+      studentDoc: null,
+      trainerProfile: null,
+      trainerStudents: [],
+      workouts: [],
+      workoutLogs: [],
+      assessments: [],
+      payments: [],
+      lastGeneratedInvite: null, // { token, coachCode, url }
+      selectedSplitTab: null,
+      completedSets: {},
+      weightOverrides: {},
+      selectedRpe: 8,
+      workoutStartMs: Date.now(),
+      mealPlan: null,
+      habitExists: false,
+      waterMl: 0,
+      waterGoalMl: 3000,
+      sleepHours: 7.5,
+      sleepQuality: "BOM",
+      completedMealIds: [],
+      expandedMeals: {},
+      chatMessages: [],
+      selectedChatStudentId: null,
+      unsubs: [],
+      activeTab: "home",
+      libGroup: "Todos",
+      libQuery: "",
+      restTimerId: null,
+      restRemaining: 0
+    };
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const elToast = document.getElementById("toastBanner");
+      elToast.textContent = msg;
+      elToast.classList.remove("hidden");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => elToast.classList.add("hidden"), 3200);
+    }
+
+    function clearUnsubs() {
+      state.unsubs.forEach((u) => { try { u(); } catch (_) {} });
+      state.unsubs = [];
+    }
+
+    function todayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      Object.entries(props).forEach(([k, v]) => {
+        if (v == null || v === false) return;
+        if (k === "class") node.className = v;
+        else if (k === "style") node.style.cssText = v;
+        else if (k === "value") node.value = v;
+        else if (k === "disabled") node.disabled = !!v;
+        else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+        else node.setAttribute(k, String(v));
+      });
+      children.forEach((c) => {
+        if (c == null) return;
+        node.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+      });
+      return node;
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function stopRestTimer() {
+      if (state.restTimerId) {
+        clearInterval(state.restTimerId);
+        state.restTimerId = null;
+      }
+      state.restRemaining = 0;
+      document.getElementById("restBanner").classList.add("hidden");
+    }
+
+    function startRestTimer(seconds) {
+      stopRestTimer();
+      state.restRemaining = Math.max(15, Math.min(300, Number(seconds) || 60));
+      const banner = document.getElementById("restBanner");
+      const valEl = document.getElementById("restTimerValue");
+      valEl.textContent = formatClock(state.restRemaining);
+      banner.classList.remove("hidden");
+      state.restTimerId = setInterval(() => {
+        state.restRemaining -= 1;
+        if (state.restRemaining <= 0) {
+          stopRestTimer();
+          if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+          showToast("Descanso concluído! Hora da próxima série.");
+        } else {
+          valEl.textContent = formatClock(state.restRemaining);
+        }
+      }, 1000);
+    }
+
+    document.getElementById("restAdd15Btn").addEventListener("click", () => {
+      state.restRemaining = Math.min(300, state.restRemaining + 15);
+      document.getElementById("restTimerValue").textContent = formatClock(state.restRemaining);
+    });
+    document.getElementById("restSkipBtn").addEventListener("click", stopRestTimer);
+
+    function parseWorkoutExercises(w) {
+      if (Array.isArray(w.exercises)) return w.exercises;
+      if (typeof w.exercisesJson === "string") {
+        try { const parsed = JSON.parse(w.exercisesJson); if (Array.isArray(parsed)) return parsed; } catch (_) {}
+      }
+      return [];
+    }
+
+    // Play Personal Trainer chunked Firestore video (`cloudvideo://{trainerUid}/{videoId}`) natively on iPhone!
+    let activeBlobUrl = null;
+    async function openCloudVideo(title, uri) {
+      const modal = document.getElementById("videoModal");
+      const status = document.getElementById("videoStatus");
+      const player = document.getElementById("cloudVideoPlayer");
+      document.getElementById("videoModalTitle").textContent = title;
+      status.textContent = "Baixando vídeo demonstrativo da nuvem...";
+      status.classList.remove("hidden");
+      player.classList.add("hidden");
+      modal.classList.add("open");
+
+      if (activeBlobUrl) { URL.revokeObjectURL(activeBlobUrl); activeBlobUrl = null; }
+      try {
+        if (!uri || !uri.startsWith("cloudvideo://")) {
+          status.textContent = "Este vídeo foi salvo localmente no aparelho do Personal. Peça para reenviar na nuvem.";
+          return;
+        }
+        const parts = uri.replace("cloudvideo://", "").split("/");
+        const [trainerUid, videoId] = parts;
+        const metaSnap = await getDoc(doc(db, "users", trainerUid, "exerciseVideos", videoId));
+        if (!metaSnap.exists()) throw new Error("Vídeo não encontrado na nuvem.");
+        const meta = metaSnap.data();
+        const chunksSnap = await getDocs(collection(db, "users", trainerUid, "exerciseVideos", videoId, "chunks"));
+        const chunks = chunksSnap.docs
+          .map((d) => d.data())
+          .sort((a, b) => Number(a.chunkIndex ?? a.index ?? 0) - Number(b.chunkIndex ?? b.index ?? 0));
+
+        const byteArrays = chunks.map((c) => {
+          const b64 = c.data || c.dataBase64 || "";
+          const bin = atob(b64);
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          return arr;
+        });
+        const blob = new Blob(byteArrays, { type: meta.mimeType || "video/mp4" });
+        activeBlobUrl = URL.createObjectURL(blob);
+        player.src = activeBlobUrl;
+        status.classList.add("hidden");
+        player.classList.remove("hidden");
+        player.play().catch(() => {});
+      } catch (err) {
+        status.textContent = "Não foi possível carregar o vídeo: " + (err.message || err);
+      }
+    }
+
+    document.getElementById("closeVideoModal").addEventListener("click", () => {
+      const player = document.getElementById("cloudVideoPlayer");
+      player.pause();
+      document.getElementById("videoModal").classList.remove("open");
+    });
+
+    function openPhotoModal(src) {
+      if (!src) return;
+      document.getElementById("photoModalImg").src = src;
+      document.getElementById("photoModal").classList.add("open");
+    }
+    document.getElementById("closePhotoModal").addEventListener("click", () => {
+      document.getElementById("photoModal").classList.remove("open");
+    });
+    document.getElementById("photoModal").addEventListener("click", (e) => {
+      if (e.target.id === "photoModal") document.getElementById("photoModal").classList.remove("open");
+    });
+
+    function toImageSrc(photoData) {
+      if (!photoData || typeof photoData !== "string") return "";
+      const trimmed = photoData.trim();
+      if (!trimmed) return "";
+      if (trimmed.startsWith("data:image/")) return trimmed;
+      return "data:image/jpeg;base64," + trimmed;
+    }
+
+    const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    function randomInviteChars(len) {
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += INVITE_ALPHABET[Math.floor(Math.random() * INVITE_ALPHABET.length)];
+      }
+      return out;
+    }
+
+    function computeTrainerCoachCode(uid, displayName) {
+      const letters = String(displayName || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2).padEnd(2, "P");
+      const seed = String(uid || "PERSONAL");
+      let hash = 2166136261;
+      for (let i = 0; i < seed.length; i++) {
+        hash ^= seed.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      let codePart = "";
+      let val = hash >>> 0;
+      for (let i = 0; i < 5; i++) {
+        codePart += INVITE_ALPHABET[val % INVITE_ALPHABET.length];
+        val = Math.floor(val / INVITE_ALPHABET.length) + ((seed.charCodeAt(i % seed.length) || 7) * 13);
+      }
+      return letters + codePart;
+    }
+
+    async function ensureTrainerProfileExists(user) {
+      if (!user) return null;
+      const profileRef = doc(db, "users", user.uid);
+      const snap = await getDoc(profileRef);
+      if (snap.exists()) {
+        return snap.data();
+      }
+      const displayName = (user.displayName || user.email?.split("@")[0] || "Personal Trainer").trim().slice(0, 80);
+      const initialProfile = {
+        userId: user.uid,
+        displayName,
+        email: (user.email || "").slice(0, 120),
+        specialty: "Hipertrofia & Alta Performance",
+        cref: "",
+        studioName: "Studio PERSONAL PRO",
+        roleMode: "TRAINER",
+        subscriptionStatus: "TRIAL_7D",
+        withdrawnCents: 0,
+        photoData: "",
+        pixKey: "",
+        pixKeyType: "CPF",
+        pixRecipientName: displayName,
+        defaultMonthlyFeeCents: 35000,
+        onboardingDone: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      await setDoc(profileRef, initialProfile);
+      return initialProfile;
+    }
+
+    async function createRealInviteFromWeb() {
+      if (!state.user || state.role !== "trainer") {
+        throw new Error("Apenas contas de Personal Trainer podem gerar convites.");
+      }
+      const profile = state.trainerProfile || (await ensureTrainerProfileExists(state.user)) || {};
+      const trainerName = (profile.displayName || state.user.displayName || "Personal Trainer").trim().slice(0, 80) || "Personal Trainer";
+      const coachCode = computeTrainerCoachCode(state.user.uid, trainerName);
+      const token = `${coachCode}-${randomInviteChars(4)}`;
+      const studentId = `st_${Date.now()}_${randomInviteChars(4).toLowerCase()}`;
+
+      await setDoc(doc(db, "invites", token), {
+        token,
+        trainerUid: state.user.uid,
+        trainerName,
+        trainerSpecialty: String(profile.specialty || "Hipertrofia & Alta Performance").slice(0, 80),
+        trainerStudioName: String(profile.studioName || "Studio PERSONAL PRO").slice(0, 80),
+        trainerCref: String(profile.cref || "").slice(0, 40),
+        trainerPhotoData: String(profile.photoData || "").slice(0, 65000),
+        studentId,
+        studentName: "",
+        goal: "",
+        claimed: false,
+        claimedByUid: "",
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      const origin = (window.location.origin && window.location.origin !== "null")
+        ? window.location.origin
+        : "https://gen-lang-client-0440452948.web.app";
+      const url = `${origin}/p/${encodeURIComponent(coachCode)}/${encodeURIComponent(token)}?trainer=${encodeURIComponent(trainerName)}`;
+      state.lastGeneratedInvite = { token, coachCode, url };
+      renderAccount();
+      return state.lastGeneratedInvite;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ["home", "habits", "chat", "library", "account"].forEach((t) => {
+        const sec = document.getElementById("tab" + t[0].toUpperCase() + t.slice(1));
+        if (sec) sec.classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      if (tab === "chat") {
+        markVisibleChatRead();
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    function renderLibrary() {
+      const groups = ["Todos", "Peito", "Costas", "Pernas", "Glúteos", "Ombros", "Braços", "Core"];
+      const chipsWrap = document.getElementById("libGroupChips");
+      chipsWrap.textContent = "";
+      groups.forEach((g) => {
+        const count = g === "Todos" ? LIBRARY.length : LIBRARY.filter((x) => x.group === g).length;
+        chipsWrap.appendChild(
+          el("button", {
+            class: "chip" + (state.libGroup === g ? " active" : ""),
+            type: "button",
+            onClick: () => { state.libGroup = g; renderLibrary(); }
+          }, `${g} (${count})`)
+        );
+      });
+
+      const q = state.libQuery.trim().toLowerCase();
+      const filtered = LIBRARY.filter((item) => {
+        const gOk = state.libGroup === "Todos" || item.group === state.libGroup;
+        const qOk = !q || item.title.toLowerCase().includes(q) || item.group.toLowerCase().includes(q) || item.eq.toLowerCase().includes(q);
+        return gOk && qOk;
+      });
+      document.getElementById("libCountPill").textContent = `${filtered.length}/${LIBRARY.length}`;
+
+      const list = document.getElementById("libList");
+      list.textContent = "";
+      filtered.forEach((item) => {
+        list.appendChild(
+          el("article", { class: "card" },
+            el("div", { class: "row" },
+              el("strong", { style: "font-size:15px;" }, item.title),
+              el("span", { class: "pill" }, item.group)
+            ),
+            el("div", { class: "eyebrow" }, `${item.eq} • Cadência ${item.tempo}`),
+            el("p", { class: "muted" }, "• " + item.cue)
+          )
+        );
+      });
+    }
+    document.getElementById("libSearch").addEventListener("input", (e) => { state.libQuery = e.target.value; renderLibrary(); });
+
+    // Rules-compliant Invite Redemption: /invites/{token} -> /studentLinks/{uid} -> /users/{trainerUid}/students/{studentId}
+    async function redeemInviteToken(rawToken, customName, customGoal, customFreq, customInjuries) {
+      const token = rawToken.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (!token || token.length < 4 || !state.user) throw new Error("Digite um código de convite válido.");
+
+      const inviteRef = doc(db, "invites", token);
+      const inviteSnap = await getDoc(inviteRef);
+      if (!inviteSnap.exists()) throw new Error("Código de convite não encontrado. Verifique com seu Personal.");
+
+      const ticket = inviteSnap.data();
+      if (ticket.trainerUid === state.user.uid) {
+        throw new Error("Você está conectado na sua conta de Personal Trainer. Envie este link para o seu aluno abrir na conta Google dele.");
+      }
+      if (ticket.claimed && ticket.claimedByUid && ticket.claimedByUid !== state.user.uid) {
+        throw new Error("Este código de convite já foi utilizado por outro aluno.");
+      }
+
+      const trainerUid = ticket.trainerUid;
+      const studentId = ticket.studentId;
+      const studentName = (customName || ticket.studentName || state.user.displayName || "Aluno iPhone").trim().slice(0, 100);
+      const studentGoal = (customGoal || ticket.goal || "Hipertrofia & Condicionamento").trim().slice(0, 80);
+      const weeklyFrequency = Math.max(1, Math.min(7, Math.round(Number(customFreq || 4))));
+      const injuryAlerts = String(customInjuries || "").trim().slice(0, 300);
+
+      // 1) Bind /studentLinks/{uid} (immutable once created)
+      const linkRef = doc(db, "studentLinks", state.user.uid);
+      const existingLink = await getDoc(linkRef);
+      if (!existingLink.exists()) {
+        await setDoc(linkRef, {
+          studentAuthUid: state.user.uid,
+          trainerUid,
+          studentId,
+          inviteToken: token,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      // 2) Claim /invites/{token}
+      await updateDoc(inviteRef, {
+        claimed: true,
+        claimedByUid: state.user.uid,
+        studentName,
+        goal: studentGoal,
+        updatedAt: serverTimestamp()
+      });
+
+      // 3) Create or activate /users/{trainerUid}/students/{studentId}
+      const studentRef = doc(db, "users", trainerUid, "students", studentId);
+      const existingStudent = await getDoc(studentRef);
+      if (existingStudent.exists()) {
+        const cur = existingStudent.data();
+        await updateDoc(studentRef, {
+          inviteActivated: true,
+          status: "ACTIVE",
+          fullName: studentName,
+          goal: studentGoal,
+          weeklyFrequency,
+          injuryAlerts,
+          photoData: cur.photoData || "",
+          studentAuthUid: state.user.uid,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(studentRef, {
+          userId: trainerUid,
+          fullName: studentName,
+          goal: studentGoal,
+          planTier: "GOLD",
+          status: "ACTIVE",
+          monthlyFeeCents: 0,
+          adherencePercent: 100,
+          weightKg: 0,
+          bodyFatPercent: 0,
+          weeklyFrequency,
+          trainingDays: "1,2,4,5",
+          injuryAlerts,
+          inviteToken: token,
+          inviteActivated: true,
+          workoutReleased: false,
+          photoData: "",
+          beforePhotoData: "",
+          afterPhotoData: "",
+          studentAuthUid: state.user.uid,
+          notes: "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      // 4) Notify Personal Trainer in real time
+      await addDoc(collection(db, "users", trainerUid, "notifications"), {
+        userId: trainerUid,
+        studentName,
+        title: "Novo Aluno Ativado (iPhone)",
+        body: `${studentName} ativou o convite ${token} pelo iPhone e já está sincronizado no seu Painel!`,
+        type: "INVITE_ACTIVATED",
+        readFlag: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+
+      state.link = { studentAuthUid: state.user.uid, trainerUid, studentId, inviteToken: token };
+      state.role = "student";
+      pendingToken = "";
+      showToast("Convite ativado com sucesso!");
+      subscribeData();
+    }
+
+    function currentStudentName() {
+      return (state.studentDoc?.fullName || state.user?.displayName || "Aluno").trim().slice(0, 100);
+    }
+
+    function computeConsumedMacros(completedIds) {
+      const meals = Array.isArray(state.mealPlan?.meals) ? state.mealPlan.meals : [];
+      const setIds = new Set(completedIds);
+      let kcal = 0, p = 0, c = 0, f = 0;
+      meals.forEach((m, idx) => {
+        const id = m.id || `meal_${idx + 1}`;
+        if (setIds.has(id)) {
+          kcal += Math.max(0, Math.round(Number(m.calories || 0)));
+          p += Math.max(0, Math.round(Number(m.proteinG || 0)));
+          c += Math.max(0, Math.round(Number(m.carbsG || 0)));
+          f += Math.max(0, Math.round(Number(m.fatG || 0)));
+        }
+      });
+      return {
+        consumedCalories: Math.min(20000, kcal),
+        consumedProteinG: Math.min(1000, p),
+        consumedCarbsG: Math.min(2000, c),
+        consumedFatG: Math.min(600, f)
+      };
+    }
+
+    async function persistTodayHabit() {
+      if (!state.link) return;
+      const dayKey = todayKey();
+      const habitRef = doc(db, "users", state.link.trainerUid, "habits", `${state.link.studentId}_${dayKey}`);
+      const goalWater = Math.max(500, Math.min(10000, Math.round(Number(state.mealPlan?.waterGoalMl || state.waterGoalMl || 3000))));
+      const water = Math.max(0, Math.min(15000, Math.round(Number(state.waterMl || 0))));
+      const sleep = Math.max(0, Math.min(24, Number(state.sleepHours || 7.5)));
+      const quality = SLEEP_QUALITIES.some((q) => q.key === state.sleepQuality) ? state.sleepQuality : "BOM";
+      const completedMealIds = state.completedMealIds.slice(0, 12);
+      const macros = computeConsumedMacros(completedMealIds);
+
+      if (state.habitExists) {
+        await updateDoc(habitRef, {
+          waterMl: water,
+          waterGoalMl: goalWater,
+          sleepHours: sleep,
+          sleepQuality: quality,
+          completedMealIds,
+          ...macros,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(habitRef, {
+          userId: state.link.trainerUid,
+          studentId: state.link.studentId,
+          dayKey,
+          waterMl: water,
+          waterGoalMl: goalWater,
+          sleepHours: sleep,
+          sleepQuality: quality,
+          completedMealIds,
+          ...macros,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        state.habitExists = true;
+      }
+    }
+
+    function renderHome() {
+      const host = document.getElementById("tabHome");
+      host.textContent = "";
+
+      if (state.role === "trainer") {
+        host.appendChild(
+          el("div", { class: "card gold" },
+            el("div", { class: "eyebrow" }, "Painel do Personal (iPhone & Web)"),
+            el("strong", { style: "font-size:18px;" }, `${state.trainerStudents.length} aluno(s) sincronizados`),
+            el("p", { class: "muted" }, "Acompanhe seus alunos, fichas liberadas e mensagens diretas em tempo real.")
+          )
+        );
+        if (state.trainerStudents.length === 0) {
+          host.appendChild(
+            el("div", { class: "card" },
+              el("p", { class: "muted" }, "Nenhum aluno cadastrado ainda. Envie seu link exclusivo pela aba Conta ou pelo app Android.")
+            )
+          );
+        }
+        state.trainerStudents.forEach((st) => {
+          host.appendChild(
+            el("div", { class: "card" },
+              el("div", { class: "row" },
+                el("strong", {}, st.fullName || "Aluno"),
+                el("span", { class: st.workoutReleased ? "pill green" : "pill" }, st.workoutReleased ? "Treino Liberado" : "Aguardando Ficha")
+              ),
+              el("p", { class: "muted" }, `Objetivo: ${st.goal || "Em definição"} • ${st.weeklyFrequency || 4}x/sem`),
+              el("button", {
+                class: "btn btn-glass",
+                type: "button",
+                onClick: () => {
+                  state.selectedChatStudentId = st.id;
+                  switchTab("chat");
+                  renderChat();
+                }
+              }, "💬 Abrir Chat Direto")
+            )
+          );
+        });
+        return;
+      }
+
+      // Student Home
+      if (!state.link) {
+        const nameInput = el("input", { class: "input", placeholder: "Seu nome completo", value: state.user?.displayName || "" });
+        const goalInput = el("input", { class: "input", placeholder: "Seu objetivo (ex: Hipertrofia)", value: "Hipertrofia & Condicionamento" });
+        const freqInput = el("input", { class: "input", type: "number", min: "1", max: "7", placeholder: "Dias de treino por semana (ex: 4)", value: "4" });
+        const injuryInput = el("input", { class: "input", placeholder: "Lesões ou restrições (opcional)", value: "" });
+        const codeInput = el("input", { class: "input", placeholder: "Código do Personal (ex: PT-XXXX)", value: pendingToken });
+        const statusMsg = el("p", { class: "muted", style: "color:#fca5a5;" });
+        const activateBtn = el("button", {
+          class: "btn btn-gold",
+          type: "button",
+          onClick: async () => {
+            activateBtn.disabled = true;
+            statusMsg.textContent = "Validando convite na nuvem...";
+            try {
+              await redeemInviteToken(codeInput.value, nameInput.value, goalInput.value, freqInput.value, injuryInput.value);
+            } catch (e) {
+              statusMsg.textContent = e.message || "Não foi possível validar este código.";
+              activateBtn.disabled = false;
+            }
+          }
+        }, "Ativar Convite Gratuito");
+        host.appendChild(
+          el("div", { class: "card gold" },
+            el("div", { class: "eyebrow" }, "Acesso Gratuito do Aluno"),
+            el("strong", { style: "font-size:18px;" }, "Vincule-se ao seu Personal Trainer"),
+            el("p", { class: "muted" }, "Insira o código exclusivo enviado pelo seu Personal para receber suas fichas A/B/C/D/E, dieta e vídeos demonstrativos no iPhone."),
+            nameInput,
+            goalInput,
+            freqInput,
+            injuryInput,
+            codeInput,
+            activateBtn,
+            statusMsg
+          )
+        );
+        return;
+      }
+
+      const released = state.workouts.filter((w) => w.released && !w.templateFlag);
+      if (released.length === 0) {
+        host.appendChild(
+          el("div", { class: "card gold" },
+            el("span", { class: "pill green", style: "align-self:flex-start;" }, "Vinculado ao Personal ✓"),
+            el("strong", { style: "font-size:18px;" }, "Aguardando liberação da sua ficha"),
+            el("p", { class: "muted" }, `Olá, ${currentStudentName()}! Assim que ${state.trainerProfile?.displayName || "seu Personal Trainer"} liberar seu Treino A, B, C, D ou E, ele aparecerá automaticamente aqui.`),
+            el("button", {
+              class: "btn btn-glass",
+              type: "button",
+              onClick: () => switchTab("chat")
+            }, "💬 Falar com meu Personal no Chat")
+          )
+        );
+        return;
+      }
+
+      // Split A / B / C / D / E selector pills
+      if (!state.selectedSplitTab || !released.some((w) => (w.splitTab || "A").toUpperCase() === state.selectedSplitTab)) {
+        state.selectedSplitTab = (released[0].splitTab || "A").toUpperCase();
+      }
+      const splitBar = el("div", { class: "chips" });
+      released.forEach((w) => {
+        const tab = (w.splitTab || "A").toUpperCase();
+        splitBar.appendChild(
+          el("button", {
+            class: "chip" + (state.selectedSplitTab === tab ? " active" : ""),
+            type: "button",
+            onClick: () => { state.selectedSplitTab = tab; renderHome(); }
+          }, `Ficha ${tab} • ${w.muscleGroup || "Treino"}`)
+        );
+      });
+      host.appendChild(splitBar);
+
+      const activeWorkout = released.find((w) => (w.splitTab || "A").toUpperCase() === state.selectedSplitTab) || released[0];
+      const exercises = parseWorkoutExercises(activeWorkout);
+      const splitTab = (activeWorkout.splitTab || "A").toUpperCase();
+
+      const card = el("div", { class: "card gold" },
+        el("div", { class: "row" },
+          el("div", {},
+            el("div", { class: "eyebrow" }, `FICHA ${splitTab} • ${activeWorkout.muscleGroup || "Treino"} • RPE ${activeWorkout.rpeTarget || 8}`),
+            el("strong", { style: "font-size:17px;" }, activeWorkout.title || `Treino ${splitTab}`)
+          ),
+          el("span", { class: "pill green" }, `${exercises.length} exerc.`)
+        )
+      );
+
+      exercises.forEach((ex, idx) => {
+        const sets = Math.max(1, Number(ex.sets || 3));
+        const restSec = Math.max(15, Number(ex.restSec || 60));
+        const weightKey = `${activeWorkout.id}_${idx}`;
+        const weightVal = state.weightOverrides[weightKey] ?? Number(ex.weightKg || 0);
+
+        const exBox = el("div", { class: "ex-row" },
+          el("div", { class: "row" },
+            el("strong", { style: "font-size:14px;" }, `${idx + 1}. ${ex.name || "Exercício"}`),
+            el("span", { class: "pill" }, `${sets}x ${ex.reps || "12"}`)
+          ),
+          el("div", { class: "row" },
+            el("span", { class: "muted", style: "font-size:12px;" }, `Carga: ${weightVal}kg • Pausa: ${restSec}s${ex.tempo ? ` • Cadência ${ex.tempo}` : ""}`),
+            el("div", { style: "display:flex; gap:5px;" },
+              el("button", {
+                class: "chip",
+                style: "padding:4px 9px;",
+                type: "button",
+                onClick: () => {
+                  state.weightOverrides[weightKey] = Math.max(0, Math.round((weightVal - 2) * 10) / 10);
+                  renderHome();
+                }
+              }, "−2kg"),
+              el("button", {
+                class: "chip active",
+                style: "padding:4px 9px;",
+                type: "button",
+                onClick: () => {
+                  state.weightOverrides[weightKey] = Math.min(500, Math.round((weightVal + 2) * 10) / 10);
+                  renderHome();
+                }
+              }, "+2kg")
+            )
+          )
+        );
+
+        if (ex.executionCues) {
+          exBox.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, "💡 " + ex.executionCues));
+        }
+        if (ex.demoVideoUri) {
+          exBox.appendChild(
+            el("button", {
+              class: "btn btn-glass",
+              style: "padding:9px 12px; font-size:12.5px;",
+              type: "button",
+              onClick: () => openCloudVideo(ex.name || "Vídeo do Personal", ex.demoVideoUri)
+            }, "▶ Assistir Vídeo do Personal")
+          );
+        }
+
+        const grid = el("div", { class: "set-grid" });
+        for (let s = 1; s <= sets; s++) {
+          const key = `${activeWorkout.id}_${idx}_${s}`;
+          const done = !!state.completedSets[key];
+          grid.appendChild(
+            el("button", {
+              class: "set-btn" + (done ? " done" : ""),
+              type: "button",
+              onClick: () => {
+                const next = !state.completedSets[key];
+                state.completedSets[key] = next;
+                if (next) startRestTimer(restSec);
+                renderHome();
+              }
+            }, done ? `✓ S${s}` : `S${s}`)
+          );
+        }
+        exBox.appendChild(grid);
+        card.appendChild(exBox);
+      });
+
+      // RPE Selector + Finish Button
+      const rpeRow = el("div", { class: "chips" });
+      [6, 7, 8, 9, 10].forEach((r) => {
+        rpeRow.appendChild(
+          el("button", {
+            class: "chip" + (state.selectedRpe === r ? " active" : ""),
+            type: "button",
+            onClick: () => { state.selectedRpe = r; renderHome(); }
+          }, `RPE ${r}`)
+        );
+      });
+      card.appendChild(el("div", { class: "eyebrow" }, "Esforço Percebido (RPE)"));
+      card.appendChild(rpeRow);
+
+      const finishBtn = el("button", {
+        class: "btn btn-emerald",
+        type: "button",
+        onClick: async () => {
+          finishBtn.disabled = true;
+          try {
+            let completedSetsCount = 0;
+            let totalVolumeKg = 0;
+            const exerciseLogs = [];
+            exercises.forEach((ex, idx) => {
+              const sets = Math.max(1, Number(ex.sets || 3));
+              let doneForEx = 0;
+              for (let s = 1; s <= sets; s++) {
+                if (state.completedSets[`${activeWorkout.id}_${idx}_${s}`]) doneForEx += 1;
+              }
+              completedSetsCount += doneForEx;
+              const weightKg = Number(state.weightOverrides[`${activeWorkout.id}_${idx}`] ?? ex.weightKg ?? 0);
+              const parsedReps = Math.max(1, parseInt(String(ex.reps || "10").replace(/[^0-9]/g, ""), 10) || 10);
+              const usedSets = doneForEx > 0 ? doneForEx : sets;
+              const vol = Math.round(weightKg * parsedReps * usedSets * 10) / 10;
+              totalVolumeKg += vol;
+              const est1Rm = weightKg > 0 ? Math.round(weightKg * (1 + parsedReps / 30) * 10) / 10 : 0;
+              exerciseLogs.push({
+                name: String(ex.name || "Exercício").slice(0, 80),
+                weightKg: Math.max(0, Math.min(1000, weightKg)),
+                reps: Math.max(1, Math.min(200, parsedReps)),
+                setsCompleted: Math.max(0, Math.min(30, usedSets)),
+                estimated1RmKg: Math.max(0, Math.min(2000, est1Rm)),
+                volumeKg: Math.max(0, Math.min(500000, vol)),
+                prAchieved: false
+              });
+            });
+
+            const elapsedMins = Math.max(1, Math.min(360, Math.round((Date.now() - state.workoutStartMs) / 60000) || Number(activeWorkout.estimatedMinutes || 45)));
+            const safeSets = Math.max(1, Math.min(500, completedSetsCount || exercises.reduce((a, e) => a + Number(e.sets || 3), 0)));
+            const stName = currentStudentName();
+
+            await addDoc(collection(db, "users", state.link.trainerUid, "workoutLogs"), {
+              userId: state.link.trainerUid,
+              workoutId: activeWorkout.id,
+              workoutTitle: String(activeWorkout.title || `Treino ${splitTab}`).slice(0, 100),
+              studentId: state.link.studentId,
+              studentName: stName,
+              durationMinutes: elapsedMins,
+              totalVolumeKg: Math.max(0, Math.min(500000, Math.round(totalVolumeKg * 10) / 10)),
+              completedSets: safeSets,
+              rpeAchieved: Math.max(1, Math.min(10, Number(state.selectedRpe || 8))),
+              studentFeedback: "Concluído via iPhone (PERSONAL PRO iOS Web App)",
+              exerciseLogs: exerciseLogs.slice(0, 30),
+              prCount: 0,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+
+            await updateDoc(doc(db, "users", state.link.trainerUid, "workouts", activeWorkout.id), {
+              completedCount: Math.min(100000, Number(activeWorkout.completedCount || 0) + 1),
+              updatedAt: serverTimestamp()
+            }).catch(() => {});
+
+            await addDoc(collection(db, "users", state.link.trainerUid, "notifications"), {
+              userId: state.link.trainerUid,
+              studentName: stName,
+              title: `Treino ${splitTab} Concluído (iPhone)`,
+              body: `${stName} concluiu ${activeWorkout.title || ("Treino " + splitTab)} (${safeSets} séries • RPE ${state.selectedRpe}).`,
+              type: "WORKOUT_COMPLETED",
+              readFlag: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            }).catch(() => {});
+
+            stopRestTimer();
+            state.workoutStartMs = Date.now();
+            showToast("Treino registrado na nuvem e enviado ao Personal!");
+          } catch (err) {
+            showToast("Erro ao salvar treino: " + (err.message || err));
+          } finally {
+            finishBtn.disabled = false;
+          }
+        }
+      }, `✓ Concluir Ficha ${splitTab} e Avisar Personal`);
+
+      card.appendChild(finishBtn);
+      host.appendChild(card);
+    }
+
+    function renderHabits() {
+      const host = document.getElementById("tabHabits");
+      host.textContent = "";
+      if (!state.link) {
+        host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Vincule-se ao seu Personal para acessar seu Plano Alimentar, Macros, Água e Sono sincronizados.")));
+        return;
+      }
+
+      // 1) Meal Plan & Macro Targets Card
+      const plan = state.mealPlan;
+      if (plan && plan.released) {
+        const meals = Array.isArray(plan.meals) ? plan.meals : [];
+        const macros = computeConsumedMacros(state.completedMealIds);
+        const kcalTarget = Math.max(800, Number(plan.caloriesTarget || 2200));
+        const pTarget = Math.max(20, Number(plan.proteinGrams || 150));
+        const cTarget = Math.max(1, Number(plan.carbsGrams || 220));
+        const fTarget = Math.max(10, Number(plan.fatGrams || 65));
+        const kcalPct = Math.min(100, Math.round((macros.consumedCalories / kcalTarget) * 100));
+
+        const dietCard = el("div", { class: "card gold" },
+          el("div", { class: "row" },
+            el("div", {},
+              el("div", { class: "eyebrow" }, "Plano Alimentar & Macros"),
+              el("strong", { style: "font-size:17px;" }, plan.title || "Cardápio do Personal")
+            ),
+            el("span", { class: "pill green" }, `${state.completedMealIds.length}/${meals.length} ref.`)
+          ),
+          el("div", { class: "row" },
+            el("span", { style: "font-size:20px; font-weight:900; color:var(--gold-300);" }, `${macros.consumedCalories} / ${kcalTarget} kcal`),
+            el("span", { class: "pill" }, `${kcalPct}%`)
+          ),
+          el("div", { class: "progress-track" },
+            el("div", { class: "progress-fill", style: `width:${kcalPct}%; background:linear-gradient(90deg, #f5e27a, #22c55e);` })
+          ),
+          el("div", { class: "macro-grid" },
+            el("div", { class: "macro-box" },
+              el("span", { class: "eyebrow", style: "color:#86efac;" }, "Proteína"),
+              el("strong", { style: "font-size:14px;" }, `${macros.consumedProteinG}/${pTarget}g`),
+              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedProteinG / pTarget * 100))}%; background:#22c55e;` }))
+            ),
+            el("div", { class: "macro-box" },
+              el("span", { class: "eyebrow", style: "color:#bae6fd;" }, "Carbo"),
+              el("strong", { style: "font-size:14px;" }, `${macros.consumedCarbsG}/${cTarget}g`),
+              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedCarbsG / cTarget * 100))}%; background:#38bdf8;` }))
+            ),
+            el("div", { class: "macro-box" },
+              el("span", { class: "eyebrow", style: "color:#fcd34d;" }, "Gordura"),
+              el("strong", { style: "font-size:14px;" }, `${macros.consumedFatG}/${fTarget}g`),
+              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedFatG / fTarget * 100))}%; background:#f59e0b;` }))
+            )
+          )
+        );
+
+        if (plan.coachNotes) {
+          dietCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, "📝 " + plan.coachNotes));
+        }
+
+        meals.forEach((meal, idx) => {
+          const mealId = meal.id || `meal_${idx + 1}`;
+          const done = state.completedMealIds.includes(mealId);
+          const expanded = !!state.expandedMeals[mealId];
+
+          const itemEl = el("div", {
+            class: "meal-item" + (done ? " done" : ""),
+            onClick: async () => {
+              if (done) state.completedMealIds = state.completedMealIds.filter((id) => id !== mealId);
+              else state.completedMealIds = [...state.completedMealIds, mealId];
+              renderHabits();
+              try {
+                await persistTodayHabit();
+              } catch (err) {
+                showToast("Erro ao salvar refeição: " + (err.message || err));
+              }
+            }
+          },
+            el("div", { class: "row" },
+              el("strong", { style: "font-size:14px;" }, `${done ? "✓ " : "○ "}${meal.timeLabel || "Refeição"} • ${meal.name || ("Refeição " + (idx + 1))}`),
+              el("span", { class: done ? "pill green" : "pill" }, `${meal.calories || 0} kcal`)
+            ),
+            el("p", { class: "muted", style: "font-size:12.5px;" }, meal.foods || ""),
+            el("div", { class: "row" },
+              el("span", { class: "muted", style: "font-size:11.5px;" }, `P:${meal.proteinG || 0}g • C:${meal.carbsG || 0}g • G:${meal.fatG || 0}g`),
+              meal.substitutions ? el("button", {
+                class: "chip",
+                style: "padding:3px 9px; font-size:11px;",
+                type: "button",
+                onClick: (e) => {
+                  e.stopPropagation();
+                  state.expandedMeals[mealId] = !expanded;
+                  renderHabits();
+                }
+              }, expanded ? "Ocultar trocas" : "Ver trocas") : null
+            ),
+            (expanded && meal.substitutions) ? el("p", { class: "muted", style: "font-size:12px; color:var(--gold-300);" }, "🔄 Trocas: " + meal.substitutions) : null
+          );
+          dietCard.appendChild(itemEl);
+        });
+
+        host.appendChild(dietCard);
+      } else {
+        host.appendChild(
+          el("div", { class: "card" },
+            el("div", { class: "eyebrow" }, "Plano Alimentar"),
+            el("p", { class: "muted" }, "Seu Personal ainda não liberou um plano alimentar. Assim que liberar, suas metas de Calorias, Proteína, Carbo e Gordura aparecerão aqui.")
+          )
+        );
+      }
+
+      // 2) Hydration Card
+      const waterGoal = Number(plan?.waterGoalMl || state.waterGoalMl || 3000);
+      const waterPct = Math.min(100, Math.round((state.waterMl / waterGoal) * 100));
+      host.appendChild(
+        el("div", { class: "card gold" },
+          el("div", { class: "row" },
+            el("div", { class: "eyebrow" }, "Hidratação Diária"),
+            el("span", { class: "pill sky" }, `${waterPct}%`)
+          ),
+          el("strong", { style: "font-size:22px; color:var(--gold-300);" }, `${state.waterMl} ml / ${waterGoal} ml`),
+          el("div", { class: "progress-track" },
+            el("div", { class: "progress-fill", style: `width:${waterPct}%; background:linear-gradient(90deg, #38bdf8, #22c55e);` })
+          ),
+          el("div", { class: "row" },
+            el("button", {
+              class: "btn btn-glass",
+              type: "button",
+              onClick: async () => {
+                state.waterMl = Math.min(15000, state.waterMl + 250);
+                renderHabits();
+                await persistTodayHabit().catch(() => {});
+              }
+            }, "+250 ml"),
+            el("button", {
+              class: "btn btn-gold",
+              type: "button",
+              onClick: async () => {
+                state.waterMl = Math.min(15000, state.waterMl + 500);
+                renderHabits();
+                await persistTodayHabit().catch(() => {});
+              }
+            }, "+500 ml")
+          )
+        )
+      );
+
+      // 3) Sleep & Recovery Card
+      const qualChips = el("div", { class: "chips" });
+      SLEEP_QUALITIES.forEach((q) => {
+        qualChips.appendChild(
+          el("button", {
+            class: "chip" + (state.sleepQuality === q.key ? " active" : ""),
+            type: "button",
+            onClick: async () => {
+              state.sleepQuality = q.key;
+              renderHabits();
+              await persistTodayHabit().catch(() => {});
+            }
+          }, q.label)
+        );
+      });
+      host.appendChild(
+        el("div", { class: "card" },
+          el("div", { class: "eyebrow" }, "Sono & Recuperação"),
+          el("strong", { style: "font-size:20px;" }, `${state.sleepHours.toFixed(1)} horas`),
+          el("div", { class: "row" },
+            el("button", {
+              class: "btn btn-glass",
+              type: "button",
+              onClick: async () => {
+                state.sleepHours = Math.max(3, state.sleepHours - 0.5);
+                renderHabits();
+                await persistTodayHabit().catch(() => {});
+              }
+            }, "-0.5h"),
+            el("button", {
+              class: "btn btn-gold",
+              type: "button",
+              onClick: async () => {
+                state.sleepHours = Math.min(12, state.sleepHours + 0.5);
+                renderHabits();
+                await persistTodayHabit().catch(() => {});
+              }
+            }, "+0.5h")
+          ),
+          qualChips
+        )
+      );
+    }
+
+    function updateChatUnreadBadge() {
+      const badge = document.getElementById("chatUnreadBadge");
+      let unread = 0;
+      if (state.role === "trainer") {
+        unread = state.chatMessages.filter((m) => m.senderRole === "STUDENT" && !m.readByTrainer).length;
+      } else if (state.link) {
+        unread = state.chatMessages.filter((m) => m.studentId === state.link.studentId && m.senderRole === "TRAINER" && !m.readByStudent).length;
+      }
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.classList.toggle("hidden", unread === 0);
+    }
+
+    async function markVisibleChatRead() {
+      if (state.role === "student" && state.link) {
+        const unread = state.chatMessages.filter((m) => m.studentId === state.link.studentId && m.senderRole === "TRAINER" && !m.readByStudent);
+        unread.forEach((m) => {
+          updateDoc(doc(db, "users", state.link.trainerUid, "chatMessages", m.id), {
+            readByStudent: true,
+            updatedAt: serverTimestamp()
+          }).catch(() => {});
+        });
+      } else if (state.role === "trainer" && state.selectedChatStudentId && state.user) {
+        const unread = state.chatMessages.filter((m) => m.studentId === state.selectedChatStudentId && m.senderRole === "STUDENT" && !m.readByTrainer);
+        unread.forEach((m) => {
+          updateDoc(doc(db, "users", state.user.uid, "chatMessages", m.id), {
+            readByTrainer: true,
+            updatedAt: serverTimestamp()
+          }).catch(() => {});
+        });
+      }
+    }
+
+    function renderChat() {
+      const host = document.getElementById("tabChat");
+      host.textContent = "";
+
+      const isTrainer = state.role === "trainer";
+      if (!isTrainer && !state.link) {
+        host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Vincule-se ao seu Personal para conversar diretamente com ele em tempo real.")));
+        return;
+      }
+
+      if (isTrainer) {
+        if (state.trainerStudents.length === 0) {
+          host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Nenhum aluno vinculado ainda para conversar.")));
+          return;
+        }
+        if (!state.selectedChatStudentId || !state.trainerStudents.some((s) => s.id === state.selectedChatStudentId)) {
+          state.selectedChatStudentId = state.trainerStudents[0].id;
+        }
+        const stChips = el("div", { class: "chips" });
+        state.trainerStudents.forEach((st) => {
+          const unread = state.chatMessages.filter((m) => m.studentId === st.id && m.senderRole === "STUDENT" && !m.readByTrainer).length;
+          stChips.appendChild(
+            el("button", {
+              class: "chip" + (state.selectedChatStudentId === st.id ? " active" : ""),
+              type: "button",
+              onClick: () => {
+                state.selectedChatStudentId = st.id;
+                renderChat();
+                markVisibleChatRead();
+              }
+            }, unread > 0 ? `${st.fullName} (${unread})` : st.fullName)
+          );
+        });
+        host.appendChild(stChips);
+      }
+
+      const targetStudentId = isTrainer ? state.selectedChatStudentId : state.link.studentId;
+      const targetStudentName = isTrainer
+        ? (state.trainerStudents.find((s) => s.id === targetStudentId)?.fullName || "Aluno")
+        : currentStudentName();
+      const trainerUid = isTrainer ? state.user.uid : state.link.trainerUid;
+      const peerLabel = isTrainer ? targetStudentName : (state.trainerProfile?.displayName || "Seu Personal Trainer");
+
+      const thread = state.chatMessages
+        .filter((m) => m.studentId === targetStudentId)
+        .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
+
+      const chatList = el("div", { class: "chat-list" });
+      if (thread.length === 0) {
+        chatList.appendChild(el("p", { class: "muted", style: "text-align:center; padding:18px 0;" }, `Nenhuma mensagem ainda. Envie um oi para ${peerLabel}!`));
+      } else {
+        thread.forEach((m) => {
+          const isMine = isTrainer ? m.senderRole === "TRAINER" : m.senderRole === "STUDENT";
+          const ts = m.createdAt?.toDate ? m.createdAt.toDate() : null;
+          const timeStr = ts ? ts.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "agora";
+          const readTick = isMine ? ((isTrainer ? m.readByStudent : m.readByTrainer) ? " ✓✓" : " ✓") : "";
+          const photoSrc = toImageSrc(m.photoData);
+          chatList.appendChild(
+            el("div", { class: "bubble " + (isMine ? "mine" : "theirs") },
+              photoSrc ? el("img", {
+                class: "chat-photo",
+                src: photoSrc,
+                alt: "Foto enviada no chat",
+                onClick: () => openPhotoModal(photoSrc)
+              }) : null,
+              m.text ? el("span", {}, m.text) : (!photoSrc ? el("span", {}, "Mensagem") : null),
+              el("span", { class: "bubble-meta" }, `${m.senderName || (isMine ? "Você" : peerLabel)} • ${timeStr}${readTick}`)
+            )
+          );
+        });
+      }
+
+      const msgInput = el("input", { class: "input", placeholder: `Mensagem para ${peerLabel}...` });
+      const sendBtn = el("button", {
+        class: "btn btn-gold",
+        style: "width:auto; padding:12px 16px; flex-shrink:0;",
+        type: "button",
+        onClick: async () => {
+          const txt = msgInput.value.trim().slice(0, 1000);
+          if (!txt) return;
+          sendBtn.disabled = true;
+          try {
+            const senderRole = isTrainer ? "TRAINER" : "STUDENT";
+            const senderName = (isTrainer ? (state.user.displayName || "Personal Trainer") : targetStudentName).slice(0, 100);
+            await addDoc(collection(db, "users", trainerUid, "chatMessages"), {
+              userId: trainerUid,
+              studentId: targetStudentId,
+              studentName: targetStudentName.slice(0, 100),
+              senderRole,
+              senderName,
+              text: txt,
+              photoData: "",
+              readByTrainer: isTrainer,
+              readByStudent: !isTrainer,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+            if (!isTrainer) {
+              await addDoc(collection(db, "users", trainerUid, "notifications"), {
+                userId: trainerUid,
+                studentName: targetStudentName.slice(0, 100),
+                title: "Nova Mensagem no Chat (iPhone)",
+                body: txt.slice(0, 200),
+                type: "DIRECT_MESSAGE",
+                readFlag: false,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              }).catch(() => {});
+            }
+            msgInput.value = "";
+          } catch (err) {
+            showToast("Erro ao enviar mensagem: " + (err.message || err));
+          } finally {
+            sendBtn.disabled = false;
+          }
+        }
+      }, "Enviar");
+
+      msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendBtn.click(); });
+
+      host.appendChild(
+        el("div", { class: "card gold" },
+          el("div", { class: "row" },
+            el("div", {},
+              el("div", { class: "eyebrow" }, "Chat Direto em Tempo Real"),
+              el("strong", { style: "font-size:16px;" }, peerLabel)
+            ),
+            el("span", { class: "pill green" }, "Ao Vivo")
+          ),
+          chatList,
+          el("div", { class: "chat-composer" }, msgInput, sendBtn)
+        )
+      );
+      requestAnimationFrame(() => { chatList.scrollTop = chatList.scrollHeight; });
+    }
+
+    function formatBrlCents(cents) {
+      const val = Math.max(0, Number(cents || 0)) / 100;
+      return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function renderAccount() {
+      const host = document.getElementById("tabAccount");
+      host.textContent = "";
+
+      if (state.role === "trainer") {
+        const generateBtn = el("button", {
+          class: "btn btn-gold",
+          type: "button",
+          onClick: async () => {
+            generateBtn.disabled = true;
+            generateBtn.textContent = "Gerando convite na nuvem...";
+            try {
+              await createRealInviteFromWeb();
+              showToast("Convite exclusivo criado e ativo na nuvem!");
+            } catch (err) {
+              showToast("Erro ao gerar convite: " + (err.message || err));
+            } finally {
+              generateBtn.disabled = false;
+              generateBtn.textContent = "Gerar Novo Convite Exclusivo de Aluno";
+            }
+          }
+        }, "Gerar Novo Convite Exclusivo de Aluno");
+
+        const inviteCardChildren = [
+          el("div", { class: "eyebrow" }, "Conta Personal Trainer • Nuvem Sincronizada"),
+          el("strong", {}, state.user?.email || ""),
+          el("p", { class: "muted" }, "Gere um link exclusivo gravado no banco de dados para enviar ao seu aluno no WhatsApp (funciona no Android e no iPhone)."),
+          generateBtn
+        ];
+
+        if (state.lastGeneratedInvite) {
+          const inv = state.lastGeneratedInvite;
+          const shareText = `Olá! Envio seu link exclusivo e gratuito do PERSONAL PRO:\n${inv.url}\n\nCódigo individual: ${inv.token}`;
+          inviteCardChildren.push(
+            el("div", { class: "ex-row", style: "border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.08);" },
+              el("div", { class: "row" },
+                el("span", { class: "eyebrow", style: "color:#86efac;" }, "Convite Ativo Gerado"),
+                el("span", { class: "pill green" }, inv.token)
+              ),
+              el("p", { class: "muted", style: "font-size:11.5px; word-break:break-all; color:var(--gold-300);" }, inv.url),
+              el("div", { class: "row" },
+                el("button", {
+                  class: "btn btn-glass",
+                  type: "button",
+                  onClick: () => {
+                    navigator.clipboard?.writeText(inv.url);
+                    showToast("Link exclusivo copiado!");
+                  }
+                }, "Copiar Link"),
+                el("button", {
+                  class: "btn btn-emerald",
+                  type: "button",
+                  onClick: () => {
+                    if (navigator.share) {
+                      navigator.share({ title: "Convite PERSONAL PRO", text: shareText, url: inv.url }).catch(() => {});
+                    } else {
+                      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, "_blank", "noopener");
+                    }
+                  }
+                }, "Enviar WhatsApp")
+              )
+            )
+          );
+        }
+
+        inviteCardChildren.push(el("a", { class: "btn btn-glass", href: "/privacidade/" }, "Política de Privacidade (LGPD)"));
+        host.appendChild(el("div", { class: "card gold" }, ...inviteCardChildren));
+        return;
+      }
+
+      // Student Profile + Evolution + Workout History + Pending Pix
+      host.appendChild(
+        el("div", { class: "card gold" },
+          el("div", { class: "eyebrow" }, "Perfil do Aluno • Sincronizado"),
+          el("strong", { style: "font-size:17px;" }, currentStudentName()),
+          el("p", { class: "muted" }, state.link
+            ? `Personal: ${state.trainerProfile?.displayName || "Seu Personal Trainer"} • Código ${state.link.inviteToken || "VIP"}`
+            : "Vincule-se com o código do seu Personal na aba Treino."),
+          el("p", { class: "muted", style: "font-size:12px;" }, state.user?.email || "")
+        )
+      );
+
+      if (state.link) {
+        // 1) Pending Pix Charge Card
+        const pendingPay = state.payments.find((p) => p.status === "PENDING" || p.status === "OVERDUE");
+        const pixKey = String(state.trainerProfile?.pixKey || "").trim();
+        if (pendingPay || pixKey) {
+          const pixCard = el("div", { class: "card" },
+            el("div", { class: "row" },
+              el("div", { class: "eyebrow" }, "Mensalidade & Pix Direto"),
+              pendingPay
+                ? el("span", { class: "pill", style: pendingPay.status === "OVERDUE" ? "border-color:rgba(239,68,68,0.5); color:#fca5a5;" : "" }, pendingPay.status === "OVERDUE" ? "Atrasada" : "Pendente")
+                : el("span", { class: "pill green" }, "Em Dia")
+            )
+          );
+          if (pendingPay) {
+            pixCard.appendChild(el("strong", { style: "font-size:20px; color:var(--gold-300);" }, `${formatBrlCents(pendingPay.amountCents)} • Venc. ${pendingPay.dueDateLabel || "—"}`));
+          }
+          if (pixKey) {
+            pixCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, `Chave Pix (${state.trainerProfile?.pixKeyType || "Pix"}): ${pixKey}`));
+            pixCard.appendChild(
+              el("button", {
+                class: "btn btn-gold",
+                type: "button",
+                onClick: () => {
+                  navigator.clipboard?.writeText(pixKey);
+                  showToast("Chave Pix do Personal copiada!");
+                }
+              }, "Copiar Chave Pix do Personal")
+            );
+          } else {
+            pixCard.appendChild(el("p", { class: "muted" }, "Seu Personal ainda não cadastrou a chave Pix no aplicativo."));
+          }
+          host.appendChild(pixCard);
+        }
+
+        // 2) Evolution & Biometrics Card
+        const sortedAssess = [...state.assessments].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        const latestAssess = sortedAssess[0];
+        const evoCard = el("div", { class: "card" },
+          el("div", { class: "row" },
+            el("div", { class: "eyebrow" }, "Evolução & Medidas"),
+            el("span", { class: "pill" }, `${sortedAssess.length} aval.`)
+          )
+        );
+        if (latestAssess) {
+          evoCard.appendChild(
+            el("div", { class: "macro-grid" },
+              el("div", { class: "macro-box" },
+                el("span", { class: "eyebrow" }, "Peso"),
+                el("strong", {}, latestAssess.weightKg ? `${latestAssess.weightKg} kg` : "—")
+              ),
+              el("div", { class: "macro-box" },
+                el("span", { class: "eyebrow", style: "color:#86efac;" }, "Gordura"),
+                el("strong", {}, latestAssess.bodyFatPercent ? `${latestAssess.bodyFatPercent}%` : "—")
+              ),
+              el("div", { class: "macro-box" },
+                el("span", { class: "eyebrow", style: "color:#bae6fd;" }, "Massa Magra"),
+                el("strong", {}, latestAssess.leanMassKg ? `${latestAssess.leanMassKg} kg` : "—")
+              )
+            )
+          );
+          if (latestAssess.aiSummary) {
+            evoCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, "✨ " + latestAssess.aiSummary));
+          }
+        } else {
+          evoCard.appendChild(el("p", { class: "muted" }, "Suas avaliações físicas e medidas aparecerão aqui assim que forem registradas."));
+        }
+        host.appendChild(evoCard);
+
+        // 3) Completed Workouts History Card
+        const sortedLogs = [...state.workoutLogs].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)).slice(0, 8);
+        const histCard = el("div", { class: "card" },
+          el("div", { class: "row" },
+            el("div", { class: "eyebrow" }, "Histórico de Treinos Concluídos"),
+            el("span", { class: "pill green" }, `${state.workoutLogs.length} treinos`)
+          )
+        );
+        if (sortedLogs.length === 0) {
+          histCard.appendChild(el("p", { class: "muted" }, "Conclua seu primeiro treino na aba Treino para acompanhar seu histórico de cargas e volume."));
+        } else {
+          sortedLogs.forEach((log) => {
+            const dt = log.createdAt?.toDate ? log.createdAt.toDate().toLocaleDateString("pt-BR") : "Recente";
+            histCard.appendChild(
+              el("div", { class: "ex-row" },
+                el("div", { class: "row" },
+                  el("strong", { style: "font-size:13.5px;" }, log.workoutTitle || "Treino Concluído"),
+                  el("span", { class: "pill" }, `RPE ${log.rpeAchieved || 8}`)
+                ),
+                el("p", { class: "muted", style: "font-size:12px;" }, `${dt} • ${log.completedSets || 0} séries • ${Math.round(Number(log.totalVolumeKg || 0))} kg • ${log.durationMinutes || 0} min`)
+              )
+            );
+          });
+        }
+        host.appendChild(histCard);
+      }
+
+      host.appendChild(el("a", { class: "btn btn-glass", href: "/privacidade/" }, "Política de Privacidade (LGPD)"));
+    }
+
+    function subscribeData() {
+      clearUnsubs();
+      document.getElementById("userRoleBadge").textContent = state.role === "trainer" ? "PERSONAL TRAINER • iOS/WEB" : "ALUNO • iPHONE / WEB";
+      if (state.role === "trainer") {
+        const uP = onSnapshot(doc(db, "users", state.user.uid), (snap) => {
+          state.trainerProfile = snap.exists() ? snap.data() : null;
+          renderAccount();
+        });
+        const uS = onSnapshot(collection(db, "users", state.user.uid, "students"), (snap) => {
+          state.trainerStudents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderHome();
+          renderChat();
+        });
+        const uC = onSnapshot(collection(db, "users", state.user.uid, "chatMessages"), (snap) => {
+          state.chatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          updateChatUnreadBadge();
+          renderChat();
+        });
+        state.unsubs.push(uP, uS, uC);
+      } else if (state.link) {
+        const { trainerUid, studentId } = state.link;
+
+        // 1) Trainer profile (name, CREF, studio, Pix key)
+        const uT = onSnapshot(doc(db, "users", trainerUid), (snap) => {
+          state.trainerProfile = snap.exists() ? snap.data() : null;
+          renderHome();
+          renderChat();
+          renderAccount();
+        });
+
+        // 2) Student document
+        const uSt = onSnapshot(doc(db, "users", trainerUid, "students", studentId), (snap) => {
+          state.studentDoc = snap.exists() ? { id: snap.id, ...snap.data() } : null;
+          renderHome();
+          renderAccount();
+        });
+
+        // 3) Released Workouts (strictly compliant with firestore.rules: requires studentId AND released == true!)
+        const qW = query(
+          collection(db, "users", trainerUid, "workouts"),
+          where("studentId", "==", studentId),
+          where("released", "==", true)
+        );
+        const uW = onSnapshot(qW, (snap) => {
+          state.workouts = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter((w) => !w.templateFlag)
+            .sort((a, b) => {
+              const ia = SPLIT_ORDER.indexOf((a.splitTab || "A").toUpperCase());
+              const ib = SPLIT_ORDER.indexOf((b.splitTab || "A").toUpperCase());
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+            });
+          renderHome();
+        });
+
+        // 4) Released Meal Plan (strictly compliant with firestore.rules)
+        const qM = query(
+          collection(db, "users", trainerUid, "mealPlans"),
+          where("studentId", "==", studentId),
+          where("released", "==", true)
+        );
+        const uM = onSnapshot(qM, (snap) => {
+          state.mealPlan = snap.docs.length > 0 ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null;
+          if (state.mealPlan?.waterGoalMl) state.waterGoalMl = Number(state.mealPlan.waterGoalMl);
+          renderHabits();
+        });
+
+        // 5) Today's Habit (water, sleep, meal check-ins)
+        const habitRef = doc(db, "users", trainerUid, "habits", `${studentId}_${todayKey()}`);
+        const uH = onSnapshot(habitRef, (snap) => {
+          state.habitExists = snap.exists();
+          if (snap.exists()) {
+            const h = snap.data();
+            state.waterMl = Number(h.waterMl || 0);
+            state.waterGoalMl = Number(h.waterGoalMl || state.mealPlan?.waterGoalMl || 3000);
+            state.sleepHours = Number(h.sleepHours || 7.5);
+            state.sleepQuality = h.sleepQuality || "BOM";
+            state.completedMealIds = Array.isArray(h.completedMealIds) ? h.completedMealIds : [];
+          } else {
+            state.completedMealIds = [];
+          }
+          renderHabits();
+        });
+
+        // 6) Direct Chat Messages (isolated per studentId)
+        const qC = query(
+          collection(db, "users", trainerUid, "chatMessages"),
+          where("studentId", "==", studentId)
+        );
+        const uC = onSnapshot(qC, (snap) => {
+          state.chatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          updateChatUnreadBadge();
+          renderChat();
+          if (state.activeTab === "chat") markVisibleChatRead();
+        });
+
+        // 7) Completed Workout Logs (Evolution & History)
+        const qL = query(
+          collection(db, "users", trainerUid, "workoutLogs"),
+          where("studentId", "==", studentId)
+        );
+        const uL = onSnapshot(qL, (snap) => {
+          state.workoutLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderAccount();
+        });
+
+        // 8) Biometric Assessments
+        const qA = query(
+          collection(db, "users", trainerUid, "assessments"),
+          where("studentId", "==", studentId)
+        );
+        const uA = onSnapshot(qA, (snap) => {
+          state.assessments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderAccount();
+        });
+
+        // 9) Student Payments (read-only Pix charges)
+        const qPay = query(
+          collection(db, "users", trainerUid, "payments"),
+          where("studentId", "==", studentId)
+        );
+        const uPay = onSnapshot(qPay, (snap) => {
+          state.payments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderAccount();
+        });
+
+        state.unsubs.push(uT, uSt, uW, uM, uH, uC, uL, uA, uPay);
+      }
+      renderHome();
+      renderHabits();
+      renderChat();
+      renderAccount();
+    }
+
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      document.getElementById("authError").textContent = "";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked" || isIos) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          document.getElementById("authError").textContent = err.message || "Erro ao entrar com Google.";
+        }
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      clearUnsubs();
+      stopRestTimer();
+      state.link = null;
+      state.trainerProfile = null;
+      state.lastGeneratedInvite = null;
+      await signOut(auth);
+    });
+
+    getRedirectResult(auth).catch((err) => {
+      if (err && err.message) {
+        document.getElementById("authError").textContent = err.message;
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      state.user = user;
+      const authSec = document.getElementById("authSection");
+      const mainEl = document.getElementById("appMain");
+      const tabBar = document.getElementById("bottomTabBar");
+      if (!user) {
+        clearUnsubs();
+        stopRestTimer();
+        authSec.classList.remove("hidden");
+        mainEl.classList.add("hidden");
+        tabBar.classList.remove("show");
+        return;
+      }
+      authSec.classList.add("hidden");
+      mainEl.classList.remove("hidden");
+      tabBar.classList.add("show");
+      document.getElementById("userDisplayName").textContent = user.displayName || user.email || "Usuário";
+
+      try {
+        const linkSnap = await getDoc(doc(db, "studentLinks", user.uid));
+        if (linkSnap.exists()) {
+          state.link = linkSnap.data();
+          state.role = "student";
+        } else if (pendingToken) {
+          try {
+            await redeemInviteToken(pendingToken);
+          } catch (redeemErr) {
+            pendingToken = "";
+            state.role = "trainer";
+            await ensureTrainerProfileExists(user).catch(() => {});
+            showToast(redeemErr.message || "Não foi possível ativar o convite automaticamente.");
+          }
+        } else {
+          state.role = "trainer";
+          await ensureTrainerProfileExists(user).catch(() => {});
+        }
+      } catch (err) {
+        showToast("Erro ao sincronizar conta: " + (err.message || "verifique sua conexão."));
+      }
+
+      renderLibrary();
+      subscribeData();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Champagne Gold Dumbbell & Apex Crest centered inside 66dp safe zone (21..87) -->
+    <path android:pathData="M54,28 L61,39 L71,33 L67,44 L41,44 L37,33 L47,39 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="37"
+                android:startY="28"
+                android:endX="71"
+                android:endY="44"
+                android:type="linear">
+                <item android:color="#FFF3E5AB" android:offset="0.0" />
+                <item android:color="#FFD4AF37" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M24,52 L31,52 L31,72 L24,72 Z M33,47 L40,47 L40,77 L33,77 Z M40,58 L68,58 L68,66 L40,66 Z M68,47 L75,47 L75,77 L68,77 Z M77,52 L84,52 L84,72 L77,72 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="24"
+                android:startY="47"
+                android:endX="84"
+                android:endY="77"
+                android:type="linear">
+                <item android:color="#FFF3E5AB" android:offset="0.0" />
+                <item android:color="#FFE5C07B" android:offset="0.45" />
+                <item android:color="#FFD4AF37" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

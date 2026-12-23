@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "TrainerProfile": {
+      "title": "TrainerProfile",
+      "description": "Authenticated trainer/student/admin profile, subscription state (R$ 49,90/mo for trainer), and Pix balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "specialty": { "type": "string" },
+        "cref": { "type": "string" },
+        "studioName": { "type": "string" },
+        "roleMode": { "type": "string", "enum": ["TRAINER", "STUDENT", "ADMIN"] },
+        "subscriptionStatus": { "type": "string", "enum": ["TRIAL_7D", "ACTIVE_PRO", "FREE_VIP", "PAST_DUE", "EXPIRED"] },
+        "freeAccessGranted": { "type": "boolean" },
+        "freeAccessNote": { "type": "string" },
+        "asaasCustomerId": { "type": "string" },
+        "asaasSubscriptionId": { "type": "string" },
+        "subscriptionValidUntilMs": { "type": "integer" },
+        "withdrawnCents": { "type": "integer" },
+        "onboardingDone": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "specialty", "cref", "studioName", "roleMode", "subscriptionStatus", "withdrawnCents", "onboardingDone", "createdAt", "updatedAt"]
+    },
+    "BillingConfig": {
+      "title": "BillingConfig",
+      "description": "Global Asaas billing toggle (free testing mode vs automated Asaas billing), monthly price, trial duration, and environment.",
+      "type": "object",
+      "properties": {
+        "billingEnabled": { "type": "boolean" },
+        "monthlyPriceCents": { "type": "integer" },
+        "trialDays": { "type": "integer" },
+        "asaasEnvironment": { "type": "string", "enum": ["SANDBOX", "PRODUCTION"] },
+        "updatedByEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["billingEnabled", "monthlyPriceCents", "trialDays", "asaasEnvironment", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Client with personalized monthly fee, clinical injury alerts, VIP invite token, and workout release gate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "goal": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["VIP_BLACK", "GOLD", "ESSENTIAL"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "PENDING", "PAUSED"] },
+        "monthlyFeeCents": { "type": "integer" },
+        "adherencePercent": { "type": "integer" },
+        "weightKg": { "type": "number" },
+        "bodyFatPercent": { "type": "number" },
+        "weeklyFrequency": { "type": "integer" },
+        "injuryAlerts": { "type": "string" },
+        "inviteToken": { "type": "string" },
+        "inviteActivated": { "type": "boolean" },
+        "workoutReleased": { "type": "boolean" },
+        "photoData": { "type": "string" },
+        "beforePhotoData": { "type": "string" },
+        "afterPhotoData": { "type": "string" },
+        "studentAuthUid": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "goal", "planTier", "status", "monthlyFeeCents", "adherencePercent", "weightKg", "bodyFatPercent", "weeklyFrequency", "injuryAlerts", "inviteToken", "inviteActivated", "workoutReleased", "notes", "createdAt", "updatedAt"]
+    },
+    "WorkoutPlan": {
+      "title": "WorkoutPlan",
+      "description": "A/B/C/D/E training protocol or reusable trainer template with exercise list and official release flag for the student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "splitTab": { "type": "string", "enum": ["A", "B", "C", "D", "E"] },
+        "muscleGroup": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "estimatedMinutes": { "type": "integer" },
+        "rpeTarget": { "type": "integer" },
+        "templateFlag": { "type": "boolean" },
+        "released": { "type": "boolean" },
+        "completedCount": { "type": "integer" },
+        "exercises": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "splitTab", "muscleGroup", "studentId", "studentName", "estimatedMinutes", "rpeTarget", "templateFlag", "released", "completedCount", "exercises", "createdAt", "updatedAt"]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Completed workout log with volume (kg), duration, Borg RPE (1-10), and direct message to trainer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workoutId": { "type": "string" },
+        "workoutTitle": { "type": "string" },
+        "studentName": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "totalVolumeKg": { "type": "number" },
+        "completedSets": { "type": "integer" },
+        "rpeAchieved": { "type": "integer" },
+        "studentFeedback": { "type": "string" },
+        "exerciseLogs": { "type": "array" },
+        "prCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workoutId", "workoutTitle", "studentName", "durationMinutes", "totalVolumeKg", "completedSets", "rpeAchieved", "studentFeedback", "createdAt", "updatedAt"]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "Scheduled daily training session for the trainer dashboard carousel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "title": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "MISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentId", "title", "dayKey", "timeSlot", "location", "status", "createdAt", "updatedAt"]
+    },
+    "BiometricAssessment": {
+      "title": "BiometricAssessment",
+      "description": "Physical bioimpedance and circumference assessment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "weightKg": { "type": "number" },
+        "bodyFatPercent": { "type": "number" },
+        "leanMassKg": { "type": "number" },
+        "restingHr": { "type": "integer" },
+        "vo2Max": { "type": "number" },
+        "chestCm": { "type": "number" },
+        "waistCm": { "type": "number" },
+        "hipCm": { "type": "number" },
+        "armCm": { "type": "number" },
+        "thighCm": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentId", "weightKg", "bodyFatPercent", "leanMassKg", "restingHr", "vo2Max", "chestCm", "waistCm", "hipCm", "armCm", "thighCm", "notes", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Personalized trainer coaching fee billing and Pix payment tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["VIP_BLACK", "GOLD", "ESSENTIAL"] },
+        "amountCents": { "type": "integer" },
+        "dueDateLabel": { "type": "string" },
+        "status": { "type": "string", "enum": ["PAID", "PENDING", "OVERDUE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentId", "planTier", "amountCents", "dueDateLabel", "status", "createdAt", "updatedAt"]
+    },
+    "CoachNotification": {
+      "title": "CoachNotification",
+      "description": "Internal real-time alert for check-ins, workout progress, releases, and Pix receipts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["CHECKIN", "WORKOUT_STARTED", "WORKOUT_COMPLETED", "PIX_RECEIVED", "INVITE_ACTIVATED", "WORKOUT_RELEASED", "AI_ASSESSMENT", "BIOMETRIC_ASSESSMENT", "DIRECT_MESSAGE", "MEAL_PLAN_RELEASED"] },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "title", "body", "type", "readFlag", "createdAt", "updatedAt"]
+    },
+    "HabitDailyLog": {
+      "title": "HabitDailyLog",
+      "description": "Student-isolated daily hydration (ml) and sleep monitoring record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "waterMl": { "type": "integer" },
+        "waterGoalMl": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "sleepQuality": { "type": "string", "enum": ["OTIMO", "BOM", "REGULAR", "BAIXO"] },
+        "completedMealIds": { "type": "array" },
+        "consumedCalories": { "type": "integer" },
+        "consumedProteinG": { "type": "integer" },
+        "consumedCarbsG": { "type": "integer" },
+        "consumedFatG": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayKey", "waterMl", "waterGoalMl", "sleepHours", "sleepQuality", "createdAt", "updatedAt"]
+    },
+    "InviteTicket": {
+      "title": "InviteTicket",
+      "description": "Token-indexed invite record enabling separate student phones to link securely to their Personal Trainer.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string" },
+        "trainerUid": { "type": "string" },
+        "trainerName": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "goal": { "type": "string" },
+        "claimed": { "type": "boolean" },
+        "claimedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "trainerUid", "trainerName", "studentId", "studentName", "goal", "claimed", "claimedByUid", "createdAt", "updatedAt"]
+    },
+    "StudentLink": {
+      "title": "StudentLink",
+      "description": "Verified mapping from a student's Firebase Auth UID to their assigned trainerUid and studentId.",
+      "type": "object",
+      "properties": {
+        "studentAuthUid": { "type": "string" },
+        "trainerUid": { "type": "string" },
+        "studentId": { "type": "string" },
+        "inviteToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentAuthUid", "trainerUid", "studentId", "inviteToken", "createdAt", "updatedAt"]
+    },
+    "DirectChatMessage": {
+      "title": "DirectChatMessage",
+      "description": "Real-time 1-on-1 private chat message between a Personal Trainer and a specific linked student, with optional photo attachment and read receipts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["TRAINER", "STUDENT"] },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "photoData": { "type": "string" },
+        "readByTrainer": { "type": "boolean" },
+        "readByStudent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentId", "studentName", "senderRole", "senderName", "text", "photoData", "readByTrainer", "readByStudent", "createdAt", "updatedAt"]
+    },
+    "MealPlan": {
+      "title": "MealPlan",
+      "description": "Personalized daily nutrition plan and macro targets (calories, protein, carbs, fat) prescribed per student by the Personal Trainer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "title": { "type": "string" },
+        "caloriesTarget": { "type": "integer" },
+        "proteinGrams": { "type": "integer" },
+        "carbsGrams": { "type": "integer" },
+        "fatGrams": { "type": "integer" },
+        "waterGoalMl": { "type": "integer" },
+        "meals": { "type": "array" },
+        "coachNotes": { "type": "string" },
+        "released": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentId", "studentName", "title", "caloriesTarget", "proteinGrams", "carbsGrams", "fatGrams", "waterGoalMl", "meals", "coachNotes", "released", "createdAt", "updatedAt"]
+    },
+    "DevicePushToken": {
+      "title": "DevicePushToken",
+      "description": "FCM device registration token owned by a user for background push delivery when students finish workouts or submit physical assessments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "token": { "type": "string" },
+        "platform": { "type": "string", "enum": ["ANDROID", "IOS", "WEB"] },
+        "deviceName": { "type": "string" },
+        "roleMode": { "type": "string", "enum": ["TRAINER", "STUDENT", "ADMIN"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "token", "platform", "deviceName", "roleMode", "enabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/appMeta/billingConfig": {
+      "schema": { "$ref": "#/entities/BillingConfig" },
+      "description": "Global billing toggle (free testing mode vs Asaas automatic billing), SuperAdmin-writable and read-only for signed-in users."
+    },
+    "/invites/{token}": {
+      "schema": { "$ref": "#/entities/InviteTicket" },
+      "description": "Token-indexed student invites for multi-device activation."
+    },
+    "/studentLinks/{studentAuthUid}": {
+      "schema": { "$ref": "#/entities/StudentLink" },
+      "description": "Verified student account bindings enforcing strict cross-user isolation."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/TrainerProfile" },
+      "description": "User profile, role mode, Pro subscription status, and Pix withdrawal total."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Students with clinical injury alerts, personalized fees, VIP invite tokens, and workout release gate."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutPlan" },
+      "description": "A/B/C training plans with official release status."
+    },
+    "/users/{userId}/workoutLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Completed sessions with volume, Borg RPE, and student feedback."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TrainingSession" },
+      "description": "Scheduled daily sessions."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/BiometricAssessment" },
+      "description": "Physical bioimpedance and circumference evolution history."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Personalized coaching fee billings and Pix payment status."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CoachNotification" },
+      "description": "Real-time internal radar alerts (check-ins, workouts, Pix, invite activation)."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitDailyLog" },
+      "description": "Daily hydration and sleep tracking logs."
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectChatMessage" },
+      "description": "Real-time 1-on-1 direct chat messages between trainer and each isolated student."
+    },
+    "/users/{userId}/mealPlans/{mealPlanId}": {
+      "schema": { "$ref": "#/entities/MealPlan" },
+      "description": "Per-student meal plan, macro targets (kcal/P/C/G), meals, substitutions, and release gate."
+    },
+    "/users/{userId}/fcmTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/DevicePushToken" },
+      "description": "Owner-only FCM registration tokens for background push alerts."
+    }
+  }
+}

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PERSONAL PRO — Plataforma de Alta Performance para Personal Trainers</title>
+  <style>
+    :root {
+      --gold-300: #f5e27a;
+      --gold-400: #e5c54f;
+      --gold-500: #d4af37;
+      --surface-lowest: #0b0b0d;
+      --surface: #131315;
+      --surface-low: rgba(24, 24, 27, 0.84);
+      --surface-mid: rgba(33, 33, 36, 0.9);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(212, 175, 55, 0.42);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(212, 175, 55, 0.16), transparent 42%),
+        radial-gradient(circle at 86% 26%, rgba(229, 197, 79, 0.08), transparent 36%),
+        linear-gradient(180deg, #0b0b0d 0%, #131315 55%, #0e0e10 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px 64px;
+    }
+
+    /* Sticky Glass Header */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(14, 14, 16, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 20px;
+    }
+
+    .nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(245, 226, 122, 0.22), rgba(212, 175, 55, 0.08));
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: var(--gold-300);
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--gold-400);
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .nav-pill:active { transform: scale(0.95); }
+    .nav-pill.gold {
+      color: var(--gold-300);
+      border-color: var(--border-gold);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      background: var(--surface-low);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card.gold-rim {
+      border-color: var(--border-gold);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(245, 226, 122, 0.25);
+    }
+
+    .badge-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-300);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+    }
+
+    .badge-emerald {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    /* Hero */
+    .hero {
+      padding-top: 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: fadeUp 0.55s var(--ease-apple) both;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      background: linear-gradient(135deg, #ffffff 15%, var(--gold-300) 65%, var(--gold-500) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 520px;
+    }
+
+    /* Buttons */
+    .btn-gold {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--gold-300) 0%, var(--gold-400) 50%, var(--gold-500) 100%);
+      color: #0b0b0d;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform 0.22s var(--ease-apple), opacity 0.22s var(--ease-apple);
+      box-shadow: 0 12px 28px rgba(212, 175, 55, 0.26);
+    }
+
+    .btn-gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%);
+      transform: translateX(-120%);
+      animation: shimmer 3.4s infinite;
+    }
+
+    .btn-gold:active { transform: scale(0.96); }
+    .btn-gold:disabled {
+      opacity: 0.42;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-gold:disabled::after { animation: none; }
+
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-apple), border-color 0.22s var(--ease-apple);
+    }
+
+    .btn-glass:active { transform: scale(0.96); border-color: var(--border-gold); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .kpi-tile {
+      background: rgba(24, 24, 27, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gold-300);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Section Header */
+    .section {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      color: var(--gold-400);
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    /* Updates Timeline */
+    .update-item {
+      background: rgba(24, 24, 27, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .update-item.latest {
+      border-color: var(--border-gold);
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.09), rgba(24, 24, 27, 0.88));
+    }
+
+    .update-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .version-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-300);
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--border-gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .update-date {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .update-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .update-list li {
+      font-size: 13.5px;
+      color: #d4d4d8;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .update-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--gold-400);
+      font-weight: 900;
+    }
+
+    /* Free Trial Card */
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+
+    .price-big {
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-period {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 16px 0;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .check-dot {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      margin-top: 1px;
+    }
+
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .consent-box.checked {
+      border-color: var(--border-gold);
+      background: rgba(212, 175, 55, 0.09);
+    }
+
+    .consent-box input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--gold-500);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .consent-box span {
+      font-size: 12.5px;
+      color: #e4e4e7;
+    }
+
+    .info-pill {
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    .download-toast {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.36);
+      color: #dcfce7;
+      font-size: 13px;
+    }
+
+    .download-toast.visible { display: block; animation: fadeUp 0.3s var(--ease-apple) both; }
+
+    /* Student separation footer banner */
+    .student-notice {
+      margin-top: 24px;
+      background: rgba(24, 24, 27, 0.65);
+      border: 1px dashed var(--border-gold);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .student-notice h3 {
+      font-size: 15px;
+      color: var(--gold-300);
+      margin-bottom: 6px;
+    }
+
+    .student-notice p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #71717a;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-120%); }
+      55% { transform: translateX(140%); }
+      100% { transform: translateX(140%); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon">PP</div>
+        <div>
+          <span class="brand-title">PERSONAL PRO</span>
+          <span class="brand-sub">Portal do Personal Trainer</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-pill" href="#atualizacoes">Atualizações</a>
+        <a class="nav-pill gold" href="#teste-gratis">Teste Grátis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <span class="badge-gold">✦ Aura Liquid Gold • Versão 2.4</span>
+      <h1>Gestão de alta performance para Personal Trainers.</h1>
+      <p>
+        Monte fichas A/B/C com IA individualizada, receba direto na sua conta via Pix e envie
+        links exclusivos para seus alunos baixarem gratuitamente — sem misturar carteiras.
+      </p>
+
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+        <a class="btn-gold" href="#teste-gratis">Quero Fazer o Teste Grátis (7 Dias)</a>
+        <a class="btn-glass" href="#atualizacoes">Ver Novidades &amp; Atualizações do App</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <div class="kpi-value">7 Dias</div>
+          <div class="kpi-label">Teste grátis</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-value">R$ 0</div>
+          <div class="kpi-label">Custo p/ alunos</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-value">Pix 0%</div>
+          <div class="kpi-label">Direto p/ você</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog / Updates -->
+    <section class="section" id="atualizacoes">
+      <div>
+        <div class="section-eyebrow">Registro de Atualizações</div>
+        <h2 class="section-title">O que há de novo no PERSONAL PRO</h2>
+      </div>
+
+      <article class="update-item latest">
+        <div class="update-head">
+          <span class="version-tag">v2.4 • MAIS RECENTE</span>
+          <span class="update-date">Novembro 2026</span>
+        </div>
+        <strong style="font-size: 16px;">Links Isolados por Personal, IA Ultrarrápida &amp; Preço Pós-Cadastro</strong>
+        <ul class="update-list">
+          <li><strong>Link exclusivo por treinador:</strong> cada Personal gera URLs com seu próprio ID (<code style="color:#f5e27a">convite.personalpro.app/p/SEU-ID/...</code>), impedindo qualquer aluno de entrar na carteira de outro Personal.</li>
+          <li><strong>Autocadastro do aluno:</strong> você não precisa digitar nome, objetivo, treinos ou lesões antes — o aluno preenche tudo e você escolhe a mensalidade depois.</li>
+          <li><strong>IA Gemini 3.5 Flash-Lite:</strong> respostas muito mais rápidas no Prescritor de Treinos, Briefing Executivo e Copilot de Hábitos.</li>
+          <li><strong>Receita 100% real:</strong> faturamento mensal e gráfico começam em R$ 0,00 e atualizam ao confirmar cada Pix.</li>
+          <li><strong>Entrega instantânea de fichas:</strong> assim que o Personal libera o treino, a tela do aluno desbloqueia em tempo real.</li>
+        </ul>
+      </article>
+
+      <article class="update-item">
+        <div class="update-head">
+          <span class="version-tag">v2.3</span>
+          <span class="update-date">Outubro 2026</span>
+        </div>
+        <strong style="font-size: 15px;">Sistema Pix Direto &amp; Evolução Física na Nuvem</strong>
+        <ul class="update-list">
+          <li>Cadastro da sua própria Chave Pix (CPF, CNPJ, E-mail, Telefone ou Aleatória) com geração de QR Code e Pix Copia e Cola.</li>
+          <li>Preço fixo padrão ou mensalidade diferente para cada aluno.</li>
+          <li>Aba <em>Evolução &amp; O Que Fez</em> no perfil do aluno com fotos Antes/Depois persistentes, bioimpedância e histórico de RPE.</li>
+        </ul>
+      </article>
+
+      <article class="update-item">
+        <div class="update-head">
+          <span class="version-tag">v2.2</span>
+          <span class="update-date">Setembro 2026</span>
+        </div>
+        <strong style="font-size: 15px;">Experiência Aura Liquid Gold &amp; Contas Independentes</strong>
+        <ul class="update-list">
+          <li>Animações táteis estilo Apple Motion, síntese háptica e isolamento de dados por conta Google.</li>
+          <li>Fotos de perfil opcionais para Personal e alunos, prontuário de lesões articulares e notificações em tempo real.</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- Free Trial Section (Informative — Download only when opting into Free Trial) -->
+    <section class="section" id="teste-gratis">
+      <div>
+        <div class="section-eyebrow">Acesso para Personal Trainers</div>
+        <h2 class="section-title">Baixe para iniciar seu Teste Grátis</h2>
+      </div>
+
+      <div class="glass-card gold-rim">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="badge-gold">Plano Personal Pro</span>
+          <span class="badge-emerald">7 Dias Grátis</span>
+        </div>
+
+        <div class="price-row">
+          <span class="price-big">R$ 49,90</span>
+          <span class="price-period">/mês após os 7 dias de teste</span>
+        </div>
+        <p style="font-size: 13px; color: var(--text-secondary);">
+          O download nesta página é exclusivo para Personal Trainers que desejam testar gratuitamente todas as ferramentas de gestão.
+        </p>
+
+        <ul class="feature-list">
+          <li><span class="check-dot">✓</span><span><strong>Alunos nunca pagam o app:</strong> envie convites gratuitos ilimitados com seu código exclusivo.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Isolamento total por Personal:</strong> cada treinador tem sua própria rota de convite e banco isolado.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Prescritor A/B/C com IA rápida:</strong> sugestões sob medida para o objetivo e lesões de cada aluno.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Pix direto na sua conta:</strong> defina mensalidade fixa ou por aluno sem taxas de intermediação.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Evolução &amp; Notificações:</strong> acompanhe treinos concluídos, RPE, bioimpedância e fotos Antes/Depois.</span></li>
+        </ul>
+
+        <label class="consent-box" id="trialConsentBox">
+          <input type="checkbox" id="trialCheck" />
+          <span>Confirmo que sou <strong>Personal Trainer</strong> e desejo baixar o aplicativo para experimentar o <strong>teste grátis de 7 dias</strong> (sem cobrança imediata).</span>
+        </label>
+
+        <button class="btn-gold" id="downloadTrialBtn" disabled>
+          Baixar PERSONAL PRO — Iniciar Teste Grátis
+        </button>
+
+        <div class="info-pill">
+          <strong>Modo de Avaliação Ativo:</strong> todas as informações do plano e teste grátis estão exibidas aqui para apresentação. A cobrança automática ainda não está ativa dentro do aplicativo durante esta fase de testes.
+        </div>
+
+        <div class="download-toast" id="downloadToast">
+          <strong>Download do Teste Grátis liberado!</strong><br />
+          Seu pacote Android do <strong>PERSONAL PRO (Personal Trainer)</strong> está pronto. Caso já esteja testando o aplicativo neste celular, toque abaixo para retornar ao app.
+          <div style="margin-top: 10px;">
+            <a class="btn-glass" href="personalpro://open-trainer" style="border-color: rgba(34,197,94,0.45); color:#bbf7d0;">
+              Voltar para o App PERSONAL PRO
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Separate Student Portal Notice -->
+    <section class="student-notice">
+      <h3>É aluno de um Personal Trainer? Este não é o seu site!</h3>
+      <p>
+        Alunos <strong>não assinam nem baixam por esta página</strong>. O acesso do aluno é 100% gratuito e acontece por um <strong>site exclusivo de convite</strong> cujo link muda de Personal para Personal (<code style="color:#f5e27a">convite.personalpro.app/p/CODIGO-DO-PERSONAL/...</code>). Peça o link diretamente ao seu treinador.
+      </p>
+    </section>
+
+    <footer>
+      PERSONAL PRO • Ecossistema Aura Liquid Gold • Criptografia Ponta a Ponta
+    </footer>
+  </main>
+
+  <script>
+    const trialCheck = document.getElementById("trialCheck");
+    const trialBox = document.getElementById("trialConsentBox");
+    const downloadBtn = document.getElementById("downloadTrialBtn");
+    const toast = document.getElementById("downloadToast");
+
+    trialCheck.addEventListener("change", () => {
+      const checked = trialCheck.checked;
+      downloadBtn.disabled = !checked;
+      trialBox.classList.toggle("checked", checked);
+      if (!checked) toast.classList.remove("visible");
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      if (!trialCheck.checked) return;
+      toast.classList.add("visible");
+      toast.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  </script>
+</body>
+</html>

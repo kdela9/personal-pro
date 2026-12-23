@@ -1,0 +1,859 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'fpsdog166@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isNumber(v) {
+      return v is int || v is float;
+    }
+
+    // Cross-user zero-trust student link verification:
+    // A separate Student account can ONLY access data belonging to the exact (trainerUid, studentId)
+    // verified in /studentLinks/{request.auth.uid} (which itself was verified against /invites/{token}).
+    function hasStudentLink() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/studentLinks/$(request.auth.uid));
+    }
+
+    function studentLinkData() {
+      return get(/databases/$(database)/documents/studentLinks/$(request.auth.uid)).data;
+    }
+
+    function isLinkedStudentOf(trainerId) {
+      return hasStudentLink() && studentLinkData().trainerUid == trainerId;
+    }
+
+    function isExactLinkedStudent(trainerId, stId) {
+      return isLinkedStudentOf(trainerId) && studentLinkData().studentId == stId;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidTrainerProfile(data, ownerUid) {
+      return data.userId == ownerUid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.specialty is string && data.specialty.size() <= 80 &&
+             data.cref is string && data.cref.size() <= 40 &&
+             data.studioName is string && data.studioName.size() <= 80 &&
+              data.roleMode in ['TRAINER', 'STUDENT', 'ADMIN'] &&
+             data.subscriptionStatus in ['TRIAL_7D', 'ACTIVE_PRO', 'FREE_VIP', 'PAST_DUE', 'EXPIRED'] &&
+             data.withdrawnCents is int && data.withdrawnCents >= 0 && data.withdrawnCents <= 1000000000 &&
+             (!('photoData' in data) || (data.photoData is string && data.photoData.size() <= 65000)) &&
+             (!('pixKey' in data) || (data.pixKey is string && data.pixKey.size() <= 120)) &&
+             (!('pixKeyType' in data) || (data.pixKeyType in ['CPF', 'CNPJ', 'EMAIL', 'TELEFONE', 'ALEATORIA'])) &&
+             (!('pixRecipientName' in data) || (data.pixRecipientName is string && data.pixRecipientName.size() <= 80)) &&
+             (!('defaultMonthlyFeeCents' in data) || (data.defaultMonthlyFeeCents is int && data.defaultMonthlyFeeCents >= 0 && data.defaultMonthlyFeeCents <= 100000000)) &&
+             (!('freeAccessGranted' in data) || data.freeAccessGranted is bool) &&
+             (!('freeAccessNote' in data) || (data.freeAccessNote is string && data.freeAccessNote.size() <= 160)) &&
+             (!('asaasCustomerId' in data) || (data.asaasCustomerId is string && data.asaasCustomerId.size() <= 128)) &&
+             (!('asaasSubscriptionId' in data) || (data.asaasSubscriptionId is string && data.asaasSubscriptionId.size() <= 128)) &&
+             (!('subscriptionValidUntilMs' in data) || (data.subscriptionValidUntilMs is int && data.subscriptionValidUntilMs >= 0)) &&
+             data.onboardingDone is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBillingConfig(data) {
+      return data.billingEnabled is bool &&
+             data.monthlyPriceCents is int && data.monthlyPriceCents >= 0 && data.monthlyPriceCents <= 10000000 &&
+             data.trialDays is int && data.trialDays >= 0 && data.trialDays <= 90 &&
+             data.asaasEnvironment in ['SANDBOX', 'PRODUCTION'] &&
+             (!('updatedByEmail' in data) || (data.updatedByEmail is string && data.updatedByEmail.size() <= 120)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.goal is string && data.goal.size() >= 1 && data.goal.size() <= 80 &&
+             data.planTier in ['VIP_BLACK', 'GOLD', 'ESSENTIAL'] &&
+             data.status in ['ACTIVE', 'PENDING', 'PAUSED'] &&
+             data.monthlyFeeCents is int && data.monthlyFeeCents >= 0 && data.monthlyFeeCents <= 100000000 &&
+             data.adherencePercent is int && data.adherencePercent >= 0 && data.adherencePercent <= 100 &&
+             isNumber(data.weightKg) && data.weightKg >= 0 && data.weightKg <= 300 &&
+             isNumber(data.bodyFatPercent) && data.bodyFatPercent >= 0 && data.bodyFatPercent <= 70 &&
+             data.weeklyFrequency is int && data.weeklyFrequency >= 1 && data.weeklyFrequency <= 14 &&
+             (!('trainingDays' in data) || (data.trainingDays is string && data.trainingDays.size() <= 32)) &&
+             data.injuryAlerts is string && data.injuryAlerts.size() <= 300 &&
+             data.inviteToken is string && data.inviteToken.size() <= 64 &&
+             data.inviteActivated is bool &&
+             data.workoutReleased is bool &&
+             (!('photoData' in data) || (data.photoData is string && data.photoData.size() <= 65000)) &&
+             (!('beforePhotoData' in data) || (data.beforePhotoData is string && data.beforePhotoData.size() <= 95000)) &&
+             (!('afterPhotoData' in data) || (data.afterPhotoData is string && data.afterPhotoData.size() <= 95000)) &&
+             (!('studentAuthUid' in data) || (data.studentAuthUid is string && data.studentAuthUid.size() <= 128)) &&
+             (!('aiPhysiqueProfile' in data) || (data.aiPhysiqueProfile is string && data.aiPhysiqueProfile.size() <= 700)) &&
+             (!('aiStrengths' in data) || (data.aiStrengths is string && data.aiStrengths.size() <= 450)) &&
+             (!('aiImprovements' in data) || (data.aiImprovements is string && data.aiImprovements.size() <= 450)) &&
+             (!('aiCoachGuidance' in data) || (data.aiCoachGuidance is string && data.aiCoachGuidance.size() <= 700)) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkoutPlan(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.splitTab in ['A', 'B', 'C', 'D', 'E'] &&
+             data.muscleGroup is string && data.muscleGroup.size() >= 1 && data.muscleGroup.size() <= 60 &&
+             data.studentId is string && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() <= 100 &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 240 &&
+             data.rpeTarget is int && data.rpeTarget >= 1 && data.rpeTarget <= 10 &&
+             data.templateFlag is bool &&
+             data.released is bool &&
+             data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 100000 &&
+             data.exercises is list && data.exercises.size() <= 30 &&
+             (data.exercises.size() == 0 || data.exercises[0] is map) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkoutLog(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.workoutId is string && data.workoutId.size() >= 1 && data.workoutId.size() <= 128 &&
+             data.workoutTitle is string && data.workoutTitle.size() >= 1 && data.workoutTitle.size() <= 100 &&
+             (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 128)) &&
+             data.studentName is string && data.studentName.size() <= 100 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360 &&
+             isNumber(data.totalVolumeKg) && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 500000 &&
+             data.completedSets is int && data.completedSets >= 0 && data.completedSets <= 500 &&
+             data.rpeAchieved is int && data.rpeAchieved >= 1 && data.rpeAchieved <= 10 &&
+             data.studentFeedback is string && data.studentFeedback.size() <= 500 &&
+             (!('exerciseLogs' in data) || (data.exerciseLogs is list && data.exerciseLogs.size() <= 30 && (data.exerciseLogs.size() == 0 || data.exerciseLogs[0] is map))) &&
+             (!('prCount' in data) || (data.prCount is int && data.prCount >= 0 && data.prCount <= 30)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTrainingSession(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.studentId is string && data.studentId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 16 &&
+             data.timeSlot is string && data.timeSlot.size() >= 4 && data.timeSlot.size() <= 16 &&
+             data.location is string && data.location.size() <= 80 &&
+             data.status in ['SCHEDULED', 'COMPLETED', 'MISSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBiometricAssessment(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.studentId is string && data.studentId.size() <= 128 &&
+             isNumber(data.weightKg) && data.weightKg >= 0 && data.weightKg <= 300 &&
+             isNumber(data.bodyFatPercent) && data.bodyFatPercent >= 0 && data.bodyFatPercent <= 70 &&
+             isNumber(data.leanMassKg) && data.leanMassKg >= 0 && data.leanMassKg <= 200 &&
+             data.restingHr is int && data.restingHr >= 0 && data.restingHr <= 220 &&
+             isNumber(data.vo2Max) && data.vo2Max >= 0 && data.vo2Max <= 100 &&
+             isNumber(data.chestCm) && data.chestCm >= 0 && data.chestCm <= 250 &&
+             isNumber(data.waistCm) && data.waistCm >= 0 && data.waistCm <= 250 &&
+             isNumber(data.hipCm) && data.hipCm >= 0 && data.hipCm <= 250 &&
+             isNumber(data.armCm) && data.armCm >= 0 && data.armCm <= 100 &&
+             isNumber(data.thighCm) && data.thighCm >= 0 && data.thighCm <= 150 &&
+             (!('source' in data) || (data.source in ['MANUAL', 'AI_VISION'])) &&
+             (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 800)) &&
+             (!('aiGainsAndLosses' in data) || (data.aiGainsAndLosses is string && data.aiGainsAndLosses.size() <= 600)) &&
+             (!('aiCoachNotes' in data) || (data.aiCoachNotes is string && data.aiCoachNotes.size() <= 700)) &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaymentRecord(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.studentId is string && data.studentId.size() <= 128 &&
+             data.planTier in ['VIP_BLACK', 'GOLD', 'ESSENTIAL'] &&
+             data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 100000000 &&
+             data.dueDateLabel is string && data.dueDateLabel.size() >= 1 && data.dueDateLabel.size() <= 30 &&
+             data.status in ['PAID', 'PENDING', 'OVERDUE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCoachNotification(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             data.type in ['CHECKIN', 'WORKOUT_STARTED', 'WORKOUT_COMPLETED', 'PIX_RECEIVED', 'INVITE_ACTIVATED', 'WORKOUT_RELEASED', 'AI_ASSESSMENT', 'BIOMETRIC_ASSESSMENT', 'DIRECT_MESSAGE', 'MEAL_PLAN_RELEASED'] &&
+             data.readFlag is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHabitDailyLog(data, trainerUid) {
+      return data.userId == trainerUid &&
+             (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 128)) &&
+             data.dayKey is string && data.dayKey.size() >= 8 && data.dayKey.size() <= 16 &&
+             data.waterMl is int && data.waterMl >= 0 && data.waterMl <= 15000 &&
+             data.waterGoalMl is int && data.waterGoalMl >= 500 && data.waterGoalMl <= 10000 &&
+             isNumber(data.sleepHours) && data.sleepHours >= 0 && data.sleepHours <= 24 &&
+             data.sleepQuality in ['OTIMO', 'BOM', 'REGULAR', 'BAIXO'] &&
+             (!('completedMealIds' in data) || (data.completedMealIds is list && data.completedMealIds.size() <= 12)) &&
+             (!('consumedCalories' in data) || (data.consumedCalories is int && data.consumedCalories >= 0 && data.consumedCalories <= 20000)) &&
+             (!('consumedProteinG' in data) || (data.consumedProteinG is int && data.consumedProteinG >= 0 && data.consumedProteinG <= 1000)) &&
+             (!('consumedCarbsG' in data) || (data.consumedCarbsG is int && data.consumedCarbsG >= 0 && data.consumedCarbsG <= 2000)) &&
+             (!('consumedFatG' in data) || (data.consumedFatG is int && data.consumedFatG >= 0 && data.consumedFatG <= 600)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInviteTicket(data) {
+      return data.token is string && data.token.size() >= 4 && data.token.size() <= 64 &&
+             data.trainerUid is string && data.trainerUid.size() >= 1 && data.trainerUid.size() <= 128 &&
+             data.trainerName is string && data.trainerName.size() >= 1 && data.trainerName.size() <= 80 &&
+             data.trainerSpecialty is string && data.trainerSpecialty.size() <= 80 &&
+             data.trainerStudioName is string && data.trainerStudioName.size() <= 80 &&
+             data.trainerCref is string && data.trainerCref.size() <= 40 &&
+             data.trainerPhotoData is string && data.trainerPhotoData.size() <= 65000 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() <= 100 &&
+             data.goal is string && data.goal.size() <= 80 &&
+             data.claimed is bool &&
+             data.claimedByUid is string && data.claimedByUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudentLink(data, uid) {
+      return data.studentAuthUid == uid &&
+             data.trainerUid is string && data.trainerUid.size() >= 1 && data.trainerUid.size() <= 128 &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.inviteToken is string && data.inviteToken.size() >= 4 && data.inviteToken.size() <= 64 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExerciseVideoMeta(data, trainerUid, vidId) {
+      return data.userId == trainerUid &&
+             data.videoId == vidId &&
+             data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 20 &&
+             data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 6500000 &&
+             data.mimeType in ['video/mp4', 'video/quicktime'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExerciseVideoChunk(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex < 20 &&
+             data.data is string && data.data.size() >= 1 && data.data.size() <= 620000 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidDirectChatMessage(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.senderRole in ['TRAINER', 'STUDENT'] &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+             data.text is string && data.text.size() <= 1000 &&
+             data.photoData is string && data.photoData.size() <= 95000 &&
+             (data.text.size() > 0 || data.photoData.size() > 0) &&
+             data.readByTrainer is bool &&
+             data.readByStudent is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMealPlan(data, trainerUid) {
+      return data.userId == trainerUid &&
+             data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.caloriesTarget is int && data.caloriesTarget >= 800 && data.caloriesTarget <= 10000 &&
+             data.proteinGrams is int && data.proteinGrams >= 20 && data.proteinGrams <= 600 &&
+             data.carbsGrams is int && data.carbsGrams >= 0 && data.carbsGrams <= 1200 &&
+             data.fatGrams is int && data.fatGrams >= 10 && data.fatGrams <= 400 &&
+             data.waterGoalMl is int && data.waterGoalMl >= 500 && data.waterGoalMl <= 10000 &&
+             data.meals is list && data.meals.size() <= 12 &&
+             data.coachNotes is string && data.coachNotes.size() <= 1000 &&
+             data.released is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFcmToken(data, ownerUid) {
+      return data.userId == ownerUid &&
+             data.token is string && data.token.size() >= 16 && data.token.size() <= 512 &&
+             data.platform in ['ANDROID', 'IOS', 'WEB'] &&
+             data.deviceName is string && data.deviceName.size() <= 100 &&
+             data.roleMode in ['TRAINER', 'STUDENT', 'ADMIN'] &&
+             data.enabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Public App Release & Billing Config Metadata ---
+    match /appMeta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isSuperAdmin() &&
+                               docId == 'billingConfig' &&
+                               incoming().keys().hasAll(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedByEmail', 'updatedAt']) &&
+                               isValidBillingConfig(incoming());
+      allow delete: if false;
+    }
+
+    // --- Top-Level Invite Tickets (for separate Student phones) ---
+    match /invites/{token} {
+      // Any signed-in user with the exact token can inspect the invite; listing is strictly SuperAdmin-only (for test cleanup).
+      allow get: if isSignedIn() && isValidId(token);
+      allow list: if isSuperAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(token) &&
+                       incoming().token == token &&
+                       incoming().trainerUid == request.auth.uid &&
+                       incoming().keys().hasAll(['token', 'trainerUid', 'trainerName', 'trainerSpecialty', 'trainerStudioName', 'trainerCref', 'trainerPhotoData', 'studentId', 'studentName', 'goal', 'claimed', 'claimedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['token', 'trainerUid', 'trainerName', 'trainerSpecialty', 'trainerStudioName', 'trainerCref', 'trainerPhotoData', 'studentId', 'studentName', 'goal', 'claimed', 'claimedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidInviteTicket(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(token) &&
+                       isValidInviteTicket(incoming()) &&
+                       incoming().token == existing().token &&
+                       incoming().trainerUid == existing().trainerUid &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Trainer updates metadata
+                         request.auth.uid == existing().trainerUid ||
+                         // Student claims an unclaimed invite with their own UID
+                         (
+                           (!existing().claimed || existing().claimedByUid == request.auth.uid) &&
+                           incoming().claimed == true &&
+                           incoming().claimedByUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['claimed', 'claimedByUid', 'studentName', 'goal', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && (request.auth.uid == existing().trainerUid || isSuperAdmin());
+    }
+
+    // --- Top-Level Verified Student Account Bindings ---
+    match /studentLinks/{studentAuthUid} {
+      allow get: if isSignedIn() && (
+        request.auth.uid == studentAuthUid ||
+        (resource != null && resource.data.trainerUid == request.auth.uid) ||
+        isSuperAdmin()
+      );
+      allow list: if isSuperAdmin();
+
+      allow create: if isOwner(studentAuthUid) &&
+                       isValidId(studentAuthUid) &&
+                       incoming().keys().hasAll(['studentAuthUid', 'trainerUid', 'studentId', 'inviteToken', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['studentAuthUid', 'trainerUid', 'studentId', 'inviteToken', 'createdAt', 'updatedAt']) &&
+                       isValidStudentLink(incoming(), studentAuthUid) &&
+                       // Must match a real InviteTicket owned by trainerUid for studentId
+                       exists(/databases/$(database)/documents/invites/$(incoming().inviteToken)) &&
+                       get(/databases/$(database)/documents/invites/$(incoming().inviteToken)).data.trainerUid == incoming().trainerUid &&
+                       get(/databases/$(database)/documents/invites/$(incoming().inviteToken)).data.studentId == incoming().studentId &&
+                       (
+                         !get(/databases/$(database)/documents/invites/$(incoming().inviteToken)).data.claimed ||
+                         get(/databases/$(database)/documents/invites/$(incoming().inviteToken)).data.claimedByUid == request.auth.uid
+                       );
+
+      allow update: if false;
+      allow delete: if isSignedIn() && (
+        request.auth.uid == studentAuthUid ||
+        request.auth.uid == existing().trainerUid ||
+        isSuperAdmin()
+      );
+    }
+
+    // --- Trainer Root & Subcollections ---
+    match /users/{userId} {
+      // Trainer owns profile; linked students can read trainer info; SuperAdmin can manage all trainer plans.
+      allow get: if (isOwner(userId) || isLinkedStudentOf(userId) || isSuperAdmin()) && isValidId(userId);
+      allow list: if isSuperAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'specialty', 'cref', 'studioName', 'roleMode', 'subscriptionStatus', 'withdrawnCents', 'onboardingDone', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'specialty', 'cref', 'studioName', 'roleMode', 'subscriptionStatus', 'withdrawnCents', 'photoData', 'pixKey', 'pixKeyType', 'pixRecipientName', 'defaultMonthlyFeeCents', 'onboardingDone', 'createdAt', 'updatedAt']) &&
+                       (isSuperAdmin() || (incoming().subscriptionStatus == 'TRIAL_7D' && incoming().roleMode in ['TRAINER', 'STUDENT'])) &&
+                       isValidTrainerProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isValidTrainerProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Owner updates non-billing profile fields only (never self-escalates plan or ADMIN role)
+                         (
+                           isOwner(userId) &&
+                           (isSuperAdmin() || incoming().roleMode in ['TRAINER', 'STUDENT']) &&
+                           (
+                             incoming().diff(existing()).affectedKeys().hasOnly(['roleMode', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['withdrawnCents', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['pixKey', 'pixKeyType', 'pixRecipientName', 'defaultMonthlyFeeCents', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['pixKey', 'pixKeyType', 'pixRecipientName', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['defaultMonthlyFeeCents', 'updatedAt']) ||
+                             incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'specialty', 'cref', 'studioName', 'roleMode', 'photoData', 'pixKey', 'pixKeyType', 'pixRecipientName', 'defaultMonthlyFeeCents', 'onboardingDone', 'updatedAt'])
+                           )
+                         ) ||
+                         // SuperAdmin grants/revokes VIP free access or overrides subscription status
+                         (
+                           isSuperAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionStatus', 'freeAccessGranted', 'freeAccessNote', 'subscriptionValidUntilMs', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(userId);
+
+      // Students subcollection
+      match /students/{studentId} {
+        allow get: if (isOwner(userId) || isExactLinkedStudent(userId, studentId) || isSuperAdmin()) && isValidId(studentId);
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isValidId(studentId) &&
+                         incoming().keys().hasAll(['userId', 'fullName', 'goal', 'planTier', 'status', 'monthlyFeeCents', 'adherencePercent', 'weightKg', 'bodyFatPercent', 'weeklyFrequency', 'injuryAlerts', 'inviteToken', 'inviteActivated', 'workoutReleased', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fullName', 'goal', 'planTier', 'status', 'monthlyFeeCents', 'adherencePercent', 'weightKg', 'bodyFatPercent', 'weeklyFrequency', 'trainingDays', 'injuryAlerts', 'inviteToken', 'inviteActivated', 'workoutReleased', 'photoData', 'beforePhotoData', 'afterPhotoData', 'studentAuthUid', 'aiPhysiqueProfile', 'aiStrengths', 'aiImprovements', 'aiCoachGuidance', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidStudent(incoming(), userId) &&
+                         (
+                           isOwner(userId) ||
+                           (
+                             isExactLinkedStudent(userId, studentId) &&
+                             incoming().studentAuthUid == request.auth.uid &&
+                             incoming().monthlyFeeCents == 0 &&
+                             incoming().workoutReleased == false &&
+                             incoming().inviteActivated == true &&
+                             incoming().status == 'ACTIVE' &&
+                             incoming().inviteToken == studentLinkData().inviteToken
+                           )
+                         );
+
+        allow update: if isValidId(studentId) &&
+                         isValidStudent(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Trainer allowed updates
+                           (
+                             isOwner(userId) &&
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['workoutReleased', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'photoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'fullName', 'goal', 'photoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'fullName', 'goal', 'weeklyFrequency', 'injuryAlerts', 'photoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['injuryAlerts', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['trainingDays', 'weeklyFrequency', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['monthlyFeeCents', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['beforePhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['afterPhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['beforePhotoData', 'afterPhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['weightKg', 'bodyFatPercent', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['weightKg', 'bodyFatPercent', 'aiPhysiqueProfile', 'aiStrengths', 'aiImprovements', 'aiCoachGuidance', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'goal', 'planTier', 'status', 'monthlyFeeCents', 'adherencePercent', 'weightKg', 'bodyFatPercent', 'weeklyFrequency', 'trainingDays', 'injuryAlerts', 'inviteToken', 'inviteActivated', 'workoutReleased', 'photoData', 'beforePhotoData', 'afterPhotoData', 'studentAuthUid', 'aiPhysiqueProfile', 'aiStrengths', 'aiImprovements', 'aiCoachGuidance', 'notes', 'updatedAt'])
+                             )
+                           ) ||
+                           // Linked student on their own phone can ONLY update their own profile, transformation photos & AI physique assessment metrics
+                           (
+                             isExactLinkedStudent(userId, studentId) &&
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'fullName', 'goal', 'photoData', 'studentAuthUid', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['inviteActivated', 'status', 'fullName', 'goal', 'weeklyFrequency', 'injuryAlerts', 'photoData', 'studentAuthUid', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['photoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['beforePhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['afterPhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['beforePhotoData', 'afterPhotoData', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['weightKg', 'bodyFatPercent', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['weightKg', 'bodyFatPercent', 'aiPhysiqueProfile', 'aiStrengths', 'aiImprovements', 'aiCoachGuidance', 'updatedAt'])
+                             )
+                           )
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(studentId);
+      }
+
+      // Workouts subcollection — strict per-student isolation!
+      match /workouts/{workoutId} {
+        allow get: if isValidId(workoutId) && (
+          isOwner(userId) ||
+          (isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId && resource.data.released == true)
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) &&
+          resource.data.studentId == studentLinkData().studentId &&
+          resource.data.released == true
+        );
+
+        allow create: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'splitTab', 'muscleGroup', 'studentId', 'studentName', 'estimatedMinutes', 'rpeTarget', 'templateFlag', 'released', 'completedCount', 'exercises', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'splitTab', 'muscleGroup', 'studentId', 'studentName', 'estimatedMinutes', 'rpeTarget', 'templateFlag', 'released', 'completedCount', 'exercises', 'createdAt', 'updatedAt']) &&
+                         isValidWorkoutPlan(incoming(), userId);
+
+        allow update: if isValidId(workoutId) &&
+                         isValidWorkoutPlan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             isOwner(userId) &&
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['released', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['title', 'splitTab', 'muscleGroup', 'studentId', 'studentName', 'estimatedMinutes', 'rpeTarget', 'templateFlag', 'released', 'exercises', 'updatedAt'])
+                             )
+                           ) ||
+                           (
+                             isLinkedStudentOf(userId) &&
+                             existing().studentId == studentLinkData().studentId &&
+                             existing().released == true &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(workoutId);
+      }
+
+      // Workout logs subcollection — student can create & view only their own logs
+      match /workoutLogs/{logId} {
+        allow get: if isValidId(logId) && (
+          isOwner(userId) ||
+          (isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId)
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId
+        );
+
+        allow create: if isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'workoutId', 'workoutTitle', 'studentName', 'durationMinutes', 'totalVolumeKg', 'completedSets', 'rpeAchieved', 'studentFeedback', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'workoutId', 'workoutTitle', 'studentId', 'studentName', 'durationMinutes', 'totalVolumeKg', 'completedSets', 'rpeAchieved', 'studentFeedback', 'exerciseLogs', 'prCount', 'createdAt', 'updatedAt']) &&
+                         isValidWorkoutLog(incoming(), userId) &&
+                         (
+                           isOwner(userId) ||
+                           (isLinkedStudentOf(userId) && incoming().studentId == studentLinkData().studentId)
+                         );
+
+        allow update: if false;
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(logId);
+      }
+
+      // Sessions subcollection (Trainer only)
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll(['userId', 'studentName', 'studentId', 'title', 'dayKey', 'timeSlot', 'location', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentName', 'studentId', 'title', 'dayKey', 'timeSlot', 'location', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidTrainingSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidTrainingSession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'studentId', 'title', 'dayKey', 'timeSlot', 'location', 'status', 'updatedAt'])
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(sessionId);
+      }
+
+      // Assessments subcollection — strict per-student isolation
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(assessmentId) && (
+          isOwner(userId) ||
+          (isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId)
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId
+        );
+
+        allow create: if isValidId(assessmentId) &&
+                         incoming().keys().hasAll(['userId', 'studentName', 'studentId', 'weightKg', 'bodyFatPercent', 'leanMassKg', 'restingHr', 'vo2Max', 'chestCm', 'waistCm', 'hipCm', 'armCm', 'thighCm', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentName', 'studentId', 'weightKg', 'bodyFatPercent', 'leanMassKg', 'restingHr', 'vo2Max', 'chestCm', 'waistCm', 'hipCm', 'armCm', 'thighCm', 'source', 'aiSummary', 'aiGainsAndLosses', 'aiCoachNotes', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidBiometricAssessment(incoming(), userId) &&
+                         (
+                           isOwner(userId) ||
+                           (isLinkedStudentOf(userId) && incoming().studentId == studentLinkData().studentId)
+                         );
+
+        allow update: if isOwner(userId) &&
+                         isValidId(assessmentId) &&
+                         isValidBiometricAssessment(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['weightKg', 'bodyFatPercent', 'leanMassKg', 'restingHr', 'vo2Max', 'chestCm', 'waistCm', 'hipCm', 'armCm', 'thighCm', 'source', 'aiSummary', 'aiGainsAndLosses', 'aiCoachNotes', 'notes', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(assessmentId);
+      }
+
+      // Payments subcollection — linked student can read-only their own charges to pay via Pix
+      match /payments/{paymentId} {
+        allow get: if isValidId(paymentId) && (
+          isOwner(userId) ||
+          (isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId)
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId
+        );
+
+        allow create: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         incoming().keys().hasAll(['userId', 'studentName', 'studentId', 'planTier', 'amountCents', 'dueDateLabel', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentName', 'studentId', 'planTier', 'amountCents', 'dueDateLabel', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidPaymentRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(paymentId) &&
+                         isValidPaymentRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'studentId', 'planTier', 'amountCents', 'dueDateLabel', 'status', 'updatedAt'])
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(paymentId);
+      }
+
+      // Real-time Notifications subcollection — linked student can send activity notifications to their trainer
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isValidId(notificationId) &&
+                         incoming().keys().hasAll(['userId', 'studentName', 'title', 'body', 'type', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentName', 'title', 'body', 'type', 'readFlag', 'createdAt', 'updatedAt']) &&
+                         isValidCoachNotification(incoming(), userId) &&
+                         (isOwner(userId) || isLinkedStudentOf(userId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidCoachNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(notificationId);
+      }
+
+      // Daily Hydration & Sleep Habits subcollection — isolated per studentId
+      match /habits/{habitId} {
+        allow get: if isValidId(habitId) && (
+          isOwner(userId) ||
+          (
+            isLinkedStudentOf(userId) &&
+            (
+              (resource != null && resource.data.studentId == studentLinkData().studentId) ||
+              (resource == null && habitId.matches('^' + studentLinkData().studentId + '_[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+            )
+          )
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId
+        );
+
+        allow create: if isValidId(habitId) &&
+                         incoming().keys().hasAll(['userId', 'dayKey', 'waterMl', 'waterGoalMl', 'sleepHours', 'sleepQuality', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentId', 'dayKey', 'waterMl', 'waterGoalMl', 'sleepHours', 'sleepQuality', 'completedMealIds', 'consumedCalories', 'consumedProteinG', 'consumedCarbsG', 'consumedFatG', 'createdAt', 'updatedAt']) &&
+                         isValidHabitDailyLog(incoming(), userId) &&
+                         (
+                           isOwner(userId) ||
+                           (isLinkedStudentOf(userId) && incoming().studentId == studentLinkData().studentId)
+                         );
+
+        allow update: if isValidId(habitId) &&
+                         isValidHabitDailyLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['waterMl', 'waterGoalMl', 'sleepHours', 'sleepQuality', 'completedMealIds', 'consumedCalories', 'consumedProteinG', 'consumedCarbsG', 'consumedFatG', 'updatedAt']) &&
+                         (
+                           isOwner(userId) ||
+                           (isLinkedStudentOf(userId) && existing().studentId == studentLinkData().studentId)
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(habitId);
+      }
+
+      // Personal Trainer Cloud Demonstration Videos (chunked MP4 storage readable by linked students)
+      match /exerciseVideos/{videoId} {
+        allow get: if isValidId(videoId) && (isOwner(userId) || isLinkedStudentOf(userId));
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(videoId) &&
+                         incoming().keys().hasAll(['userId', 'videoId', 'totalChunks', 'fileSizeBytes', 'mimeType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'videoId', 'totalChunks', 'fileSizeBytes', 'mimeType', 'createdAt', 'updatedAt']) &&
+                         isValidExerciseVideoMeta(incoming(), userId, videoId);
+
+        allow update: if false;
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(videoId);
+
+        match /chunks/{chunkId} {
+          allow get: if isValidId(chunkId) && (isOwner(userId) || isLinkedStudentOf(userId));
+          allow list: if isOwner(userId) || isLinkedStudentOf(userId) || isSuperAdmin();
+
+          allow create: if isOwner(userId) &&
+                           isValidId(chunkId) &&
+                           incoming().keys().hasAll(['userId', 'chunkIndex', 'data', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'chunkIndex', 'data', 'createdAt']) &&
+                           isValidExerciseVideoChunk(incoming(), userId);
+
+          allow update: if false;
+          allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(chunkId);
+        }
+      }
+
+      // Real-Time Direct 1-on-1 Chat (Personal Trainer <-> Linked Student, strictly isolated per studentId)
+      match /chatMessages/{messageId} {
+        allow get: if isValidId(messageId) && (
+          isOwner(userId) ||
+          (isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId)
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) && resource.data.studentId == studentLinkData().studentId
+        );
+
+        allow create: if isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'studentId', 'studentName', 'senderRole', 'senderName', 'text', 'photoData', 'readByTrainer', 'readByStudent', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentId', 'studentName', 'senderRole', 'senderName', 'text', 'photoData', 'readByTrainer', 'readByStudent', 'createdAt', 'updatedAt']) &&
+                         isValidDirectChatMessage(incoming(), userId) &&
+                         (
+                           isOwner(userId) ||
+                           (
+                             isLinkedStudentOf(userId) &&
+                             incoming().studentId == studentLinkData().studentId &&
+                             incoming().senderRole == 'STUDENT' &&
+                             incoming().readByStudent == true &&
+                             incoming().readByTrainer == false
+                           )
+                         );
+
+        allow update: if isValidId(messageId) &&
+                         isValidDirectChatMessage(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().senderRole == existing().senderRole &&
+                         incoming().text == existing().text &&
+                         incoming().photoData == existing().photoData &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             isOwner(userId) &&
+                             (
+                               incoming().diff(existing()).affectedKeys().hasOnly(['readByTrainer', 'updatedAt']) ||
+                               incoming().diff(existing()).affectedKeys().hasOnly(['readByStudent', 'updatedAt'])
+                             )
+                           ) ||
+                           (
+                             isLinkedStudentOf(userId) &&
+                             existing().studentId == studentLinkData().studentId &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['readByStudent', 'updatedAt']) &&
+                             incoming().readByStudent == true
+                           )
+                         );
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(messageId);
+      }
+
+      // Personalized Meal Plans & Macro Targets (strictly isolated per studentId; trainer-managed)
+      match /mealPlans/{mealPlanId} {
+        allow get: if isValidId(mealPlanId) && (
+          isOwner(userId) ||
+          (
+            isLinkedStudentOf(userId) &&
+            mealPlanId == studentLinkData().studentId &&
+            (resource == null || (resource.data.studentId == studentLinkData().studentId && resource.data.released == true))
+          )
+        );
+        allow list: if isOwner(userId) || isSuperAdmin() || (
+          isLinkedStudentOf(userId) &&
+          resource.data.studentId == studentLinkData().studentId &&
+          resource.data.released == true
+        );
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mealPlanId) &&
+                         incoming().studentId == mealPlanId &&
+                         incoming().keys().hasAll(['userId', 'studentId', 'studentName', 'title', 'caloriesTarget', 'proteinGrams', 'carbsGrams', 'fatGrams', 'waterGoalMl', 'meals', 'coachNotes', 'released', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'studentId', 'studentName', 'title', 'caloriesTarget', 'proteinGrams', 'carbsGrams', 'fatGrams', 'waterGoalMl', 'meals', 'coachNotes', 'released', 'createdAt', 'updatedAt']) &&
+                         isValidMealPlan(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mealPlanId) &&
+                         isValidMealPlan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().studentId == existing().studentId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'title', 'caloriesTarget', 'proteinGrams', 'carbsGrams', 'fatGrams', 'waterGoalMl', 'meals', 'coachNotes', 'released', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(mealPlanId);
+      }
+
+      // Firebase Cloud Messaging (FCM) Device Push Tokens — strictly owner-only (+ SuperAdmin cleanup)
+      match /fcmTokens/{tokenId} {
+        allow get: if isOwner(userId) && isValidId(tokenId);
+        allow list: if isOwner(userId) || isSuperAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tokenId) &&
+                         incoming().keys().hasAll(['userId', 'token', 'platform', 'deviceName', 'roleMode', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'token', 'platform', 'deviceName', 'roleMode', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidFcmToken(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tokenId) &&
+                         isValidFcmToken(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['token', 'platform', 'deviceName', 'roleMode', 'enabled', 'updatedAt']);
+
+        allow delete: if (isOwner(userId) || isSuperAdmin()) && isValidId(tokenId);
+      }
+    }
+  }
+}

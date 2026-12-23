@@ -1,0 +1,220 @@
+---
+name: Aura Liquid Gold
+colors:
+  surface: '#131315'
+  surface-dim: '#131315'
+  surface-bright: '#39393b'
+  surface-container-lowest: '#0e0e10'
+  surface-container-low: '#1c1b1d'
+  surface-container: '#201f21'
+  surface-container-high: '#2a2a2c'
+  surface-container-highest: '#353437'
+  on-surface: '#e5e1e4'
+  on-surface-variant: '#d0c5af'
+  inverse-surface: '#e5e1e4'
+  inverse-on-surface: '#313032'
+  outline: '#99907c'
+  outline-variant: '#4d4635'
+  surface-tint: '#e9c349'
+  primary: '#f2ca50'
+  on-primary: '#3c2f00'
+  primary-container: '#d4af37'
+  on-primary-container: '#554300'
+  inverse-primary: '#735c00'
+  secondary: '#4edea3'
+  on-secondary: '#003824'
+  secondary-container: '#00a572'
+  on-secondary-container: '#00311f'
+  tertiary: '#ffbfba'
+  on-tertiary: '#68000a'
+  tertiary-container: '#ff968f'
+  on-tertiary-container: '#900013'
+  error: '#ffb4ab'
+  on-error: '#690005'
+  error-container: '#93000a'
+  on-error-container: '#ffdad6'
+  primary-fixed: '#ffe088'
+  primary-fixed-dim: '#e9c349'
+  on-primary-fixed: '#241a00'
+  on-primary-fixed-variant: '#574500'
+  secondary-fixed: '#6ffbbe'
+  secondary-fixed-dim: '#4edea3'
+  on-secondary-fixed: '#002113'
+  on-secondary-fixed-variant: '#005236'
+  tertiary-fixed: '#ffdad7'
+  tertiary-fixed-dim: '#ffb3ad'
+  on-tertiary-fixed: '#410004'
+  on-tertiary-fixed-variant: '#930013'
+  background: '#131315'
+  on-background: '#e5e1e4'
+  surface-variant: '#353437'
+typography:
+  display-lg:
+    fontFamily: Inter
+    fontSize: 40px
+    fontWeight: '700'
+    lineHeight: 48px
+    letterSpacing: -0.03em
+  display-lg-mobile:
+    fontFamily: Inter
+    fontSize: 32px
+    fontWeight: '700'
+    lineHeight: 38px
+    letterSpacing: -0.025em
+  headline-lg:
+    fontFamily: Inter
+    fontSize: 28px
+    fontWeight: '600'
+    lineHeight: 34px
+    letterSpacing: -0.02em
+  headline-md:
+    fontFamily: Inter
+    fontSize: 22px
+    fontWeight: '600'
+    lineHeight: 28px
+    letterSpacing: -0.015em
+  headline-sm:
+    fontFamily: Inter
+    fontSize: 18px
+    fontWeight: '600'
+    lineHeight: 24px
+    letterSpacing: -0.01em
+  metric-xl:
+    fontFamily: Inter
+    fontSize: 36px
+    fontWeight: '700'
+    lineHeight: 40px
+    letterSpacing: -0.04em
+  metric-md:
+    fontFamily: Inter
+    fontSize: 24px
+    fontWeight: '700'
+    lineHeight: 28px
+    letterSpacing: -0.02em
+  body-lg:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+    letterSpacing: -0.01em
+  body-md:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+    letterSpacing: 0em
+  body-sm:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 16px
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Inter
+    fontSize: 13px
+    fontWeight: '600'
+    lineHeight: 16px
+    letterSpacing: 0.02em
+  label-sm:
+    fontFamily: Inter
+    fontSize: 11px
+    fontWeight: '600'
+    lineHeight: 14px
+    letterSpacing: 0.04em
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  gutter-sm: 0.75rem
+  margin: 1.25rem
+  margin-tablet: 2rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2.25rem
+---
+
+## Brand & Style
+
+This design system targets high-performance personal trainers and ultra-tier private clients. The core identity merges athletic discipline with bespoke luxury, evoking the exclusivity of a private athletic club and the digital tactility of modern iOS design patterns.
+
+The visual style is **Liquid Glass**: deep obsidian environments populated by multi-layered frosted glass surfaces, subtle specular edge highlights, and warm, brushed metallic champagne-gold accents. Visual hierarchy relies on luminosity, depth, and delicate micro-borders rather than flat graphic fills. Every interaction conveys precision, biometric accuracy, and effortless fluidity.
+
+## Colors
+
+The palette is engineered specifically for deep-mode OLED clarity and luminous visual depth.
+
+- **Foundational Canvas:** The base canvas begins at `#0A0A0C` (Obsidian), elevating to `#121217` (Graphite) for elevated sheet contexts, and `#181820` for secondary structural groupings.
+- **Glass Planes:** Translucent white overlays layered above the dark canvas:
+  - Surface Glass Low: `rgba(255, 255, 255, 0.04)`
+  - Surface Glass Medium: `rgba(255, 255, 255, 0.07)`
+  - Surface Glass High: `rgba(255, 255, 255, 0.12)`
+  - Specular Perimeter Border: `linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 100%)`
+- **Noble Accent:** Primary metallic gold spans `#D4AF37` (Imperial Gold), with lighter highlight gradations into `#E5C07B` and `#F3E5AB`. Reserved strictly for primary performance targets, VIP badges, active selections, and key action calls.
+- **Feedback & Metrics:** `#10B981` (Emerald) denotes targets reached, active client states, and optimal physiological zones. `#EF4444` (Crimson) highlights missed check-ins, load imbalances, or overdue assessments.
+- **Text Tiers:** Direct contrast is achieved through `#FFFFFF` for primary typography, transitioning to `#A1A1AA` for tertiary descriptors, secondary indices, and structural labels.
+
+## Typography
+
+Inter powers the system through tightly tuned letter-spacing and optical tracking rules optimized for dark, light-emitting surfaces:
+
+- **Metrics & Data Displays:** Numeric values use tabular alignment figures with tight negative tracking (`-0.03em` to `-0.04em`) to present load, heart rates, sets, and body composition as sharp, sculptural blocks.
+- **Headlines:** Set with confident medium-to-bold weights to anchor cards against translucent background blurs.
+- **Micro-Labels & Status:** All uppercase or small-caps tags carry slight positive tracking (`+0.02em` to `+0.04em`) to maintain legibility at 11px and 12px over blurred, multi-layer viewports.
+
+## Layout & Spacing
+
+The architecture operates on an 8pt base grid with a 4pt sub-grid for delicate adjustments in micro-badges, tabular stats, and pill components.
+
+- **Mobile Viewport (Primary):** Single fluid column bound by a minimum `1.25rem` (20px) horizontal safe-zone margin. Full-width cards bleed intentionally to the margins to maximize usable touch target width for gym floor interactions.
+- **Tablet / Split Modals:** Multi-pane layouts activate an auxiliary 6 or 12-column grid with `1rem` gutters and `2rem` outer padding, allowing real-time workout tracking on the primary pane and client historical charts on the secondary pane.
+- **Vertical Hierarchy:** Content groupings use strict rhythmic steps: `space-xs` (4px) between metric values and metric units, `space-md` (16px) inside container pads, and `space-xl` (36px) separating distinct physiological domains.
+
+## Elevation & Depth
+
+Depth is established strictly through liquid diffusion and specular light boundaries rather than solid, muddy cast shadows.
+
+- **Backdrop Blur Standard:** Primary glass cards feature `backdrop-filter: blur(24px) saturate(180%)`. Secondary stacked elements (modals, overlays) increase to `blur(40px)`.
+- **Specular Gradients (Rim Lighting):** Every card features an inner or perimeter 1px border. The border is not a solid stroke, but an angled gradient fading from a light source point: `linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 80%)`.
+- **Ambient Glows:** High-elevation elements and primary gold CTAs project a soft, atmospheric color aura: `0 8px 32px -4px rgba(212, 175, 55, 0.22)`. Critical alert elements substitute this with `rgba(239, 68, 68, 0.25)`.
+- **Z-Index Tiers:**
+  - Base: Deep canvas (`#0A0A0C`)
+  - Level 1: Static dashboard structural modules (`rgba(255, 255, 255, 0.04)`)
+  - Level 2: Interactive touch targets, lists, and inner chips (`rgba(255, 255, 255, 0.07)`)
+  - Level 3: Floating tab-bars, action sheets, and modal notifications (`rgba(18, 18, 23, 0.85)` + heavy blur)
+
+## Shapes
+
+The interface embraces generous Apple-style organic squircle proportions. 
+
+- **Primary Cards & Containers:** Standardized on `rounded-2xl` (16px / 1rem) and `rounded-3xl` (24px / 1.5rem) to evoke an ergonomic, handheld device feel.
+- **Controls & Chips:** Buttons, status pills, and toggle indicators transition cleanly into full capsule shapes (`rounded-full` / 9999px), providing an unmistakable visual cue for tappable interactive targets.
+- **Micro Elements:** Checkbox bounds and thumbnail media frames sit at `rounded-md` (8px / 0.5rem).
+
+## Components
+
+### Buttons
+- **Primary CTA (Gold Flow):** Background is a fine linear gradient from `#E5C07B` to `#D4AF37`. Typography is pure obsidian `#0A0A0C` in `label-md` weight. Features a dynamic gold ambient aura shadow and subtle top-edge sheen.
+- **Liquid Glass Button (Secondary):** Background is `rgba(255, 255, 255, 0.06)`, framed by the specular rim border. Label is `#FFFFFF`. On press, backdrop opacity increases to `rgba(255, 255, 255, 0.12)`.
+- **Ghost/Destructive:** Transparent fill, `1px` subtle crimson border (`rgba(239, 68, 68, 0.3)`), label tinted `#EF4444`.
+
+### Cards & Panels
+- **Biometric Performance Card:** Rendered in `rgba(255, 255, 255, 0.04)` with `backdrop-filter: blur(24px)`. Internal padding is `space-lg` (24px). Contains an upper label in `#A1A1AA`, large data figure in `metric-xl` (`#FFFFFF`), and contextual progress/trend badges.
+- **Active Workout Tile:** Elevated liquid layer with a faint gold left-accent rail (`3px` solid `#D4AF37`), displaying set count, tempo timers, and muscle target indicators.
+
+### Badges & Status Pills
+- **VIP / Pro Badge:** Capsule contour with a refined gradient border (`#F3E5AB` to `rgba(212, 175, 55, 0.2)`), containing an icon and tracking text in `#E5C07B`.
+- **Status Indicator (Active/Pending):** Compact capsule featuring a 6px pulsating dot with a matching glow aura. Emerald (`#10B981`) indicates completed workouts or verified client health markers; Crimson (`#EF4444`) flags pending questionnaires or missed training windows.
+
+### Form Inputs & Fields
+- **Obsidian Glass Field:** Dark glass fill `rgba(255, 255, 255, 0.03)` with `rounded-xl` geometry. Inactive border is `rgba(255, 255, 255, 0.08)`. On focus, border transitions into `#D4AF37` with a matching 2px outer gold blur.
+
+### Selection Controls
+- **Checkboxes & Radios:** Custom squircle (checkbox) or circle (radio). Default state is an un-filled translucent track. Active state fills with a gold gradient and delivers an inner check/dot mark rendered in `#0A0A0C`.
+- **Glass Segmented Switch:** A dual or triple selector resting on an ultra-dark glass trough. The active tab slides as an illuminated, frosted white glass pill with specular edge highlights.

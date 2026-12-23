@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aistudio.personalpro.xkvqzr",
+      "sha256_cert_fingerprints": [
+        "71:72:0D:D0:59:2C:78:71:4A:EC:77:07:E0:F1:5D:D4:A5:BB:A6:CA:61:A9:38:B1:CD:1F:53:17:3D:85:D2:86"
+      ]
+    }
+  }
+]

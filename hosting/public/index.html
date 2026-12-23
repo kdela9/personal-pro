@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PERSONAL PRO" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
+  <title>PERSONAL PRO — Plataforma de Alta Performance para Personal Trainers</title>
+  <style>
+    :root {
+      --gold-300: #f5e27a;
+      --gold-400: #e5c54f;
+      --gold-500: #d4af37;
+      --surface-lowest: #0b0b0d;
+      --surface: #131315;
+      --surface-low: rgba(24, 24, 27, 0.84);
+      --surface-mid: rgba(33, 33, 36, 0.9);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(212, 175, 55, 0.42);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1aa;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(212, 175, 55, 0.16), transparent 42%),
+        radial-gradient(circle at 86% 26%, rgba(229, 197, 79, 0.08), transparent 36%),
+        linear-gradient(180deg, #0b0b0d 0%, #131315 55%, #0e0e10 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px 64px;
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(14, 14, 16, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 20px;
+    }
+
+    .nav-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(245, 226, 122, 0.22), rgba(212, 175, 55, 0.08));
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: var(--gold-300);
+      font-size: 14px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--gold-400);
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.22s var(--ease-apple);
+    }
+
+    .nav-pill:active { transform: scale(0.95); }
+    .nav-pill.gold {
+      color: var(--gold-300);
+      border-color: var(--border-gold);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    .glass-card {
+      background: var(--surface-low);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card.gold-rim {
+      border-color: var(--border-gold);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(245, 226, 122, 0.25);
+    }
+
+    .badge-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-300);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+    }
+
+    .badge-emerald {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .hero {
+      padding-top: 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: fadeUp 0.55s var(--ease-apple) both;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: -0.6px;
+      background: linear-gradient(135deg, #ffffff 15%, var(--gold-300) 65%, var(--gold-500) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 520px;
+    }
+
+    .btn-gold {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--gold-300) 0%, var(--gold-400) 50%, var(--gold-500) 100%);
+      color: #0b0b0d;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform 0.22s var(--ease-apple), opacity 0.22s var(--ease-apple);
+      box-shadow: 0 12px 28px rgba(212, 175, 55, 0.26);
+    }
+
+    .btn-gold::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%);
+      transform: translateX(-120%);
+      animation: shimmer 3.4s infinite;
+    }
+
+    .btn-gold:active { transform: scale(0.96); }
+    .btn-gold:disabled {
+      opacity: 0.42;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn-gold:disabled::after { animation: none; }
+
+    .btn-glass {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-apple), border-color 0.22s var(--ease-apple);
+    }
+
+    .btn-glass:active { transform: scale(0.96); border-color: var(--border-gold); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .kpi-tile {
+      background: rgba(24, 24, 27, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gold-300);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .section {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      color: var(--gold-400);
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .update-item {
+      background: rgba(24, 24, 27, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .update-item.latest {
+      border-color: var(--border-gold);
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.09), rgba(24, 24, 27, 0.88));
+    }
+
+    .update-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .version-tag {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-300);
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid var(--border-gold);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .update-date {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .update-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .update-list li {
+      font-size: 13.5px;
+      color: #d4d4d8;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .update-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--gold-400);
+      font-weight: 900;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+
+    .price-big {
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-period {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 16px 0;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .check-dot {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      margin-top: 1px;
+    }
+
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .consent-box.checked {
+      border-color: var(--border-gold);
+      background: rgba(212, 175, 55, 0.09);
+    }
+
+    .consent-box input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--gold-500);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .consent-box span {
+      font-size: 12.5px;
+      color: #e4e4e7;
+    }
+
+    .info-pill {
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    .download-toast {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.36);
+      color: #dcfce7;
+      font-size: 13px;
+    }
+
+    .download-toast.visible { display: block; animation: fadeUp 0.3s var(--ease-apple) both; }
+
+    .student-notice {
+      margin-top: 24px;
+      background: rgba(24, 24, 27, 0.65);
+      border: 1px dashed var(--border-gold);
+      border-radius: 20px;
+      padding: 18px;
+    }
+
+    .student-notice h3 {
+      font-size: 15px;
+      color: var(--gold-300);
+      margin-bottom: 6px;
+    }
+
+    .student-notice p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      font-size: 11.5px;
+      color: #71717a;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-120%); }
+      55% { transform: translateX(140%); }
+      100% { transform: translateX(140%); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-icon">PP</div>
+        <div>
+          <span class="brand-title">PERSONAL PRO</span>
+          <span class="brand-sub">Portal do Personal Trainer</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a class="nav-pill" href="#atualizacoes">Atualizações</a>
+        <a class="nav-pill gold" href="#baixar-apk">Baixar Grátis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge-gold" id="heroVersionBadge">✦ Aura Liquid Gold • Versão 2.17.0 • Android &amp; iPhone</span>
+      <h1>Gestão de alta performance para Personal Trainers.</h1>
+      <p>
+        Monte fichas A/B/C/D/E + Modelos Prontos com IA individualizada, Plano Alimentar &amp; Macros, 24 vídeos IA 3D com narrador, vídeos do Personal na nuvem e
+        notificações push reais — com links exclusivos e gratuitos para seus alunos no Android e iPhone.
+      </p>
+
+      <div style="width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+        <a class="btn-gold" id="heroPrimaryBtn" href="#baixar-apk">Baixar App Android (.apk) • Grátis</a>
+        <a class="btn-glass" id="heroIosBtn" href="/app/">Usar no iPhone (App iOS Safari • Grátis)</a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <div class="kpi-value">Grátis</div>
+          <div class="kpi-label">Lançamento</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-value">24 IA 3D</div>
+          <div class="kpi-label">Videoteca Pro</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-value">Pix 0%</div>
+          <div class="kpi-label">Direto p/ você</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="atualizacoes">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap;">
+        <div>
+          <div class="section-eyebrow">Registro de Atualizações • Sincronizado com o App</div>
+          <h2 class="section-title">O que há de novo no PERSONAL PRO</h2>
+        </div>
+        <a class="nav-pill gold" href="#baixar-apk">Baixar v2.17.0</a>
+      </div>
+
+      <div id="updatesContainer" style="display:flex; flex-direction:column; gap:14px;">
+        <article class="update-item latest">
+          <div class="update-head">
+            <span class="version-tag">v2.17.0 • MAIS RECENTE</span>
+            <span class="update-date">Dezembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Lançamento Oficial pelo Site • Download Direto APK Android &amp; App iPhone Completo</strong>
+          <ul class="update-list">
+            <li><strong>Distribuição direta pelo site oficial:</strong> instale o APK oficial no Android em poucos segundos ou adicione o App iPhone (Safari PWA) à Tela de Início com ícone nativo.</li>
+            <li><strong>Links de convite reais unificados:</strong> geração de convites gravados na nuvem tanto no Android quanto no iPhone, abrindo direto no endereço oficial sem depender de loja.</li>
+            <li><strong>App iPhone (PWA) completo:</strong> agora com Evolução &amp; Histórico de Treinos, Mensalidade Pix com cópia em 1 toque, exibição de fotos no Chat Direto e proteção contra autoativação.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.16.0</span>
+            <span class="update-date">Dezembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Versão Final de Produção • Isolamento Total Personal vs Aluno &amp; Push FCM Completo</strong>
+          <ul class="update-list">
+            <li><strong>Separação definitiva por conta:</strong> removidos todos os controles de teste e alternância de modo entre Personal e Aluno no Android e no iPhone (iOS PWA).</li>
+            <li><strong>Convites protegidos:</strong> cada link exclusivo só ativa a conta Google do próprio aluno, sem risco de autoativação pelo treinador.</li>
+            <li><strong>Push FCM completo:</strong> alertas em segundo plano para o Personal e abertura direta do treino específico concluído para o aluno.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.15.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Notificações Push via Firebase Cloud Messaging (FCM) em Segundo Plano</strong>
+          <ul class="update-list">
+            <li><strong>Push FCM instantâneo para o Personal:</strong> receba alertas no celular mesmo com o app fechado quando alunos concluírem treinos ou enviarem avaliações físicas/IA.</li>
+            <li><strong>Token seguro na nuvem:</strong> sincronização automática por dispositivo com regras de privacidade e limpeza ao sair.</li>
+            <li><strong>Abertura direta &amp; filtro de Avaliações:</strong> toque no alerta push para ir direto à Central de Notificações.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.14.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Edição de Exercícios, Financeiro Dinâmico &amp; Paridade Total no iPhone</strong>
+          <ul class="update-list">
+            <li><strong>Prescritor refinado:</strong> edite qualquer exercício direto na ficha (incluindo cadência e vídeo), formulário rolável sem cortes e abertura direta na ficha A–E selecionada no perfil do aluno.</li>
+            <li><strong>Financeiro dinâmico:</strong> gráfico real dos últimos 5 meses, marcação rápida de atraso e exclusão segura de cobranças com confirmação.</li>
+            <li><strong>App iPhone (iOS PWA) v2.14.0:</strong> fichas A/B/C/D/E, timer de descanso, vídeos na nuvem, Plano Alimentar &amp; Macros e Chat Direto em tempo real.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.13.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Divisão até A/B/C/D/E &amp; Modelos Prontos (Templates) para o Personal</strong>
+          <ul class="update-list">
+            <li><strong>Até 5 fichas por aluno (A, B, C, D e E):</strong> rotação inteligente no app do aluno adaptada automaticamente à divisão ativa (AB, ABC, ABCD ou ABCDE).</li>
+            <li><strong>6 Pacotes Prontos PRO em 1 toque:</strong> aplique e libere protocolos completos (ABCDE Avançado, ABCD Upper/Lower, ABC PPL, Glúteos Feminino, Emagrecimento e Força).</li>
+            <li><strong>Meus Modelos na nuvem:</strong> salve suas próprias fichas customizadas como templates reutilizáveis privados para prescrever em segundos.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.12.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Plano Alimentar, Metas de Macros (Kcal/P/C/G) &amp; Cardápio Assistido por IA</strong>
+          <ul class="update-list">
+            <li><strong>Metas individuais de macros:</strong> o Personal calcula Calorias, Proteína, Carbo, Gordura e Água em 1 toque ou gera rascunho de 5 refeições editáveis com a IA Gemini.</li>
+            <li><strong>Diário alimentar do aluno:</strong> anel de calorias, progresso por macro, check-in por refeição e trocas expansíveis na aba Copilot.</li>
+            <li><strong>Adesão ao vivo:</strong> notificação real na liberação do plano alimentar e acompanhamento diário de refeições e calorias no perfil do aluno.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.11.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Progressão de Carga, Recordes Pessoais (PR) &amp; Calculadora Visual de Anilhas</strong>
+          <ul class="update-list">
+            <li><strong>Recordes Pessoais (PR) ao vivo:</strong> o treino já abre com a última carga usada, calcula meta de sobrecarga progressiva e destaca cada novo PR batido na hora.</li>
+            <li><strong>Mural de Troféus &amp; Gráfico de Força:</strong> evolução de carga por exercício e 1RM estimado disponíveis para o aluno e para o Personal em tempo real.</li>
+            <li><strong>Calculadora Visual de Anilhas &amp; 1RM:</strong> barra olímpica desenhada com anilhas coloridas padrão IWF por lado + zonas de treino (100% a 60%) via fórmula de Epley.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.10.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Chat Direto em Tempo Real (Personal ↔ Aluno) com Fotos &amp; Confirmação de Leitura</strong>
+          <ul class="update-list">
+            <li><strong>Chat Direto 1-para-1 privado e isolado por aluno:</strong> converse em tempo real no app sem misturar mensagens pessoais no WhatsApp.</li>
+            <li><strong>Fotos de execução e refeições:</strong> envio seguro com compressão automática, zoom em tela cheia e respostas rápidas de academia.</li>
+            <li><strong>Caixa de Entrada &amp; alertas reais:</strong> alunos ordenados por mensagens não lidas, recibos de leitura (✓✓) e notificação imediata no celular.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.9.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 16px;">Versão iPhone (iOS Safari PWA), Pacote Google Play &amp; Domínio Próprio</strong>
+          <ul class="update-list">
+            <li><strong>App completo para iPhone (iOS Safari PWA):</strong> instalável na Tela de Início e conectado ao mesmo banco Firebase em tempo real — login Google, fichas A/B/C, vídeos do Personal na nuvem, 24 exercícios e hábitos.</li>
+            <li><strong>Pronto para Google Play Store:</strong> App Links verificados (<code>autoVerify</code>), regras de release ProGuard/R8 e Política de Privacidade LGPD integrada.</li>
+            <li><strong>Hospedagem profissional:</strong> pacote pronto com rotas limpas (<code>/p/...</code>, <code>/app/</code>, <code>/privacidade/</code>), Android Asset Links e Apple Universal Links.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.8.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 15px;">Videoteca Expandida (24 Exercícios 3D), Busca &amp; Portais Android + iPhone</strong>
+          <ul class="update-list">
+            <li><strong>24 exercícios em 7 grupos musculares:</strong> Peito, Costas, Pernas, Glúteos, Ombros, Braços e Core com 11 motores biomecânicos 3D exclusivos.</li>
+            <li><strong>Busca instantânea:</strong> filtre por nome, músculo ou aparelho direto na Videoteca IA 3D.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.7.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 15px;">Estúdio de Vídeos IA 3D, Narrador de Voz &amp; Telemetria Biomecânica</strong>
+          <ul class="update-list">
+            <li><strong>Estúdio Biomecânico IA 3D (60 FPS):</strong> atleta anatômico esculpido com mapa de calor muscular (EMG) em tempo real e 3 modos de visualização.</li>
+            <li><strong>Narrador de Voz IA em Português:</strong> orienta respiração, fase excêntrica, pico de contração e concêntrica sincronizado a cada repetição.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.6.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 15px;">Vídeos na Nuvem, Notificações Reais &amp; Central de Atualizações</strong>
+          <ul class="update-list">
+            <li><strong>Vídeos do Personal na nuvem:</strong> grave ou envie o vídeo demonstrativo no seu celular e seus alunos assistem no aparelho deles com cache automático.</li>
+            <li><strong>Notificações reais no Android:</strong> alertas quando alunos treinam ou enviam avaliação física, além de aviso automático no próximo dia de treino.</li>
+          </ul>
+        </article>
+
+        <article class="update-item">
+          <div class="update-head">
+            <span class="version-tag">v2.5.0</span>
+            <span class="update-date">Novembro 2026</span>
+          </div>
+          <strong style="font-size: 15px;">Fichas A/B/C Independentes, Trava Diária &amp; IA Vision</strong>
+          <ul class="update-list">
+            <li><strong>Fichas A, B e C independentes:</strong> cada letra salva e exibe sua própria lista exclusiva de exercícios por aluno.</li>
+            <li><strong>Trava do próximo dia de treino:</strong> ao concluir o treino de hoje, a próxima ficha só libera automaticamente no próximo dia agendado pelo Personal.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="baixar-apk">
+      <div>
+        <div class="section-eyebrow">Acesso para Personal Trainers</div>
+        <h2 class="section-title">Comece agora — Acesso Gratuito de Lançamento</h2>
+      </div>
+
+      <div class="glass-card gold-rim">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span class="badge-gold">PERSONAL PRO v2.17.0</span>
+          <span class="badge-emerald">100% Gratuito no Lançamento</span>
+        </div>
+
+        <p style="font-size: 13.5px; color: var(--text-secondary);">
+          Todas as ferramentas profissionais liberadas gratuitamente no lançamento — sem cartão de crédito e sem burocracia. Escolha abaixo a versão do seu celular:
+        </p>
+
+        <ul class="feature-list">
+          <li><span class="check-dot">✓</span><span><strong>Alunos nunca pagam o app:</strong> envie convites gratuitos ilimitados com seu código exclusivo.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Isolamento total por Personal:</strong> cada treinador tem sua própria rota de convite e banco isolado.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Prescritor A/B/C/D/E + Modelos Prontos &amp; IA:</strong> sugestões sob medida, pacotes completos e templates reutilizáveis na nuvem.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Plano Alimentar, Chat Direto &amp; Push FCM:</strong> macros por refeição, fotos no chat e alertas em segundo plano.</span></li>
+          <li><span class="check-dot">✓</span><span><strong>Pix direto na sua conta:</strong> defina mensalidade fixa ou por aluno com 0% de taxa de intermediação.</span></li>
+        </ul>
+
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+          <button class="btn-gold" id="downloadApkBtn" type="button">
+            Baixar App Android Oficial (.apk • v2.17.0)
+          </button>
+
+          <a class="btn-glass" href="/app/" id="openIosWebAppBtn">
+            Abrir no iPhone (App iOS Safari • Grátis)
+          </a>
+        </div>
+
+        <div class="download-toast" id="apkStatusBox">
+          <strong id="apkStatusTitle">Preparando download...</strong><br />
+          <span id="apkStatusText"></span>
+        </div>
+
+        <div class="info-pill" id="installGuideBox" style="background: rgba(255,255,255,0.035); border-color: var(--border-subtle); color: #d4d4d8;">
+          <strong style="color: var(--gold-300);" id="installGuideTitle">Como instalar no Android (.apk) em 3 passos:</strong><br />
+          <span id="installGuideBody">1. Toque em <strong>Baixar App Android Oficial (.apk)</strong> acima.<br />2. Ao concluir, toque no arquivo <strong>personal-pro.apk</strong> e permita <em>"Instalar apps desconhecidos"</em> no navegador.<br />3. Abra o <strong>PERSONAL PRO</strong> e entre com sua Conta Google.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="student-notice">
+      <h3>É aluno de um Personal Trainer? Peça seu link exclusivo!</h3>
+      <p>
+        Alunos <strong>não entram por esta página</strong>. O acesso do aluno é 100% gratuito e acontece pelo <strong>link exclusivo</strong> enviado pelo seu treinador (<code id="exampleInviteDomain" style="color:#f5e27a">gen-lang-client-0440452948.web.app/p/CODIGO-DO-PERSONAL/...</code>). Peça o link diretamente ao seu Personal no WhatsApp.
+      </p>
+    </section>
+
+    <footer>
+      PERSONAL PRO v2.17.0 • Ecossistema Aura Liquid Gold • Android (.apk) &amp; iPhone (iOS) •
+      <a href="/privacidade/" id="privacyLink" style="color:#f5e27a; text-decoration:underline;">Privacidade (LGPD)</a>
+    </footer>
+  </main>
+
+  <script>
+    (function initPersonalSite() {
+      const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroidDevice = /Android/i.test(navigator.userAgent);
+      const apkPath = "/download/personal-pro.apk";
+
+      const exampleDomain = document.getElementById("exampleInviteDomain");
+      if (exampleDomain && window.location.host) {
+        exampleDomain.textContent = window.location.host + "/p/CODIGO-DO-PERSONAL/...";
+      }
+
+      const heroPrimaryBtn = document.getElementById("heroPrimaryBtn");
+      const heroIosBtn = document.getElementById("heroIosBtn");
+      const downloadApkBtn = document.getElementById("downloadApkBtn");
+      const openIosBtn = document.getElementById("openIosWebAppBtn");
+      const guideTitle = document.getElementById("installGuideTitle");
+      const guideBody = document.getElementById("installGuideBody");
+      const statusBox = document.getElementById("apkStatusBox");
+      const statusTitle = document.getElementById("apkStatusTitle");
+      const statusText = document.getElementById("apkStatusText");
+
+      if (isIosDevice) {
+        if (heroPrimaryBtn) {
+          heroPrimaryBtn.setAttribute("href", "/app/");
+          heroPrimaryBtn.textContent = "Abrir no iPhone (App iOS Safari • Grátis)";
+        }
+        if (heroIosBtn) heroIosBtn.style.display = "none";
+        if (downloadApkBtn) downloadApkBtn.style.display = "none";
+        if (openIosBtn) {
+          openIosBtn.className = "btn-gold";
+          openIosBtn.textContent = "Entrar no App iPhone (Safari • Grátis)";
+        }
+        if (guideTitle) guideTitle.textContent = "Como instalar no iPhone (iOS) em 3 passos:";
+        if (guideBody) {
+          guideBody.textContent = "1. Toque em Entrar no App iPhone acima. 2. No Safari, toque no botão Compartilhar (↑). 3. Escolha 'Adicionar à Tela de Início' para abrir em tela cheia com ícone oficial.";
+        }
+      } else if (isAndroidDevice) {
+        if (heroIosBtn) heroIosBtn.style.display = "none";
+        if (openIosBtn) openIosBtn.style.display = "none";
+      }
+
+      if (downloadApkBtn) {
+        downloadApkBtn.addEventListener("click", async () => {
+          downloadApkBtn.disabled = true;
+          statusBox.classList.add("visible");
+          statusBox.style.borderColor = "rgba(212, 175, 55, 0.45)";
+          statusBox.style.background = "rgba(212, 175, 55, 0.12)";
+          statusBox.style.color = "#f5e27a";
+          statusTitle.textContent = "Verificando pacote APK oficial...";
+          statusText.textContent = "Conectando ao servidor seguro do PERSONAL PRO...";
+          try {
+            const res = await fetch(apkPath, { method: "HEAD", cache: "no-store" });
+            const ctype = (res.headers.get("content-type") || "").toLowerCase();
+            if (res.ok && !ctype.includes("text/html")) {
+              statusBox.style.borderColor = "rgba(34, 197, 94, 0.45)";
+              statusBox.style.background = "rgba(34, 197, 94, 0.14)";
+              statusBox.style.color = "#bbf7d0";
+              statusTitle.textContent = "Download iniciado! (personal-pro.apk)";
+              statusText.textContent = "Se o Chrome exibir aviso de segurança, toque em 'Fazer download mesmo assim' e depois abra o arquivo para instalar.";
+              const a = document.createElement("a");
+              a.href = apkPath;
+              a.download = "personal-pro.apk";
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+            } else {
+              statusBox.style.borderColor = "rgba(245, 158, 11, 0.45)";
+              statusBox.style.background = "rgba(245, 158, 11, 0.12)";
+              statusBox.style.color = "#fde68a";
+              statusTitle.textContent = "APK em processamento no servidor";
+              statusText.textContent = "O arquivo personal-pro.apk ainda não foi enviado para hosting/public/download/personal-pro.apk. Assim que for publicado no Firebase Hosting, o download funcionará automaticamente aqui.";
+            }
+          } catch (_) {
+            statusBox.style.borderColor = "rgba(245, 158, 11, 0.45)";
+            statusBox.style.background = "rgba(245, 158, 11, 0.12)";
+            statusBox.style.color = "#fde68a";
+            statusTitle.textContent = "Não foi possível verificar o download";
+            statusText.textContent = "Verifique sua conexão com a internet e tente tocar novamente no botão acima.";
+          } finally {
+            downloadApkBtn.disabled = false;
+            statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        });
+      }
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

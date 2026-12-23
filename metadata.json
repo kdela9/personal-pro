@@ -1,0 +1,6 @@
+{
+  "name": "Personal Pro",
+  "description": "Plataforma de gestão de alta performance para personal trainers e alunos com design Aura Liquid Gold.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
