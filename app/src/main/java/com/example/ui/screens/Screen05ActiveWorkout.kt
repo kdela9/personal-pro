@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
@@ -66,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.data.AppUpdateStatus
 import com.example.data.ExerciseItem
 import com.example.data.ExerciseLogEntry
 import com.example.data.PaymentRecord
@@ -74,6 +74,7 @@ import com.example.data.Student
 import com.example.data.TrainerProfile
 import com.example.data.WorkoutLog
 import com.example.data.WorkoutPlan
+import com.example.ui.components.AppUpdateNotificationBanner
 import com.example.ui.components.AuraProfileAvatar
 import com.example.ui.components.BarbellPlateCalculatorDialog
 import com.example.ui.components.ExerciseMotionVideoDialog
@@ -130,8 +131,8 @@ fun Screen05ActiveWorkout(
     onUpdateStudentPhoto: (studentId: String, photoData: String) -> Unit,
     onNotifyWorkoutStarted: (WorkoutPlan) -> Unit,
     onFinishToSummary: (PendingWorkoutSummary) -> Unit,
-    onOpenCopilot: () -> Unit,
     onOpenEvolution: () -> Unit,
+    updateStatus: AppUpdateStatus = AppUpdateStatus(),
     pendingPayment: PaymentRecord? = null,
     preferredWorkoutId: String? = null,
     preferredSplitTab: String? = null,
@@ -165,8 +166,8 @@ fun Screen05ActiveWorkout(
             trainerProfile = trainerProfile,
             activeStudent = activeStudent,
             onUpdateStudentPhoto = onUpdateStudentPhoto,
-            onOpenCopilot = onOpenCopilot,
             onOpenEvolution = onOpenEvolution,
+            updateStatus = updateStatus,
             pendingPayment = pendingPayment,
             onSignOut = onSignOut,
             contentPadding = contentPadding
@@ -202,11 +203,11 @@ fun Screen05ActiveWorkout(
             activeStudent = activeStudent,
             schedule = scheduleDecision,
             nowMillis = nowMillis,
+            updateStatus = updateStatus,
             pendingPayment = pendingPayment,
             onOpenAvatarDialog = { showStudentPhotoDialog = true },
             onOpenCompletedWorkout = onOpenCompletedWorkout,
             onOpenEvolution = onOpenEvolution,
-            onOpenCopilot = onOpenCopilot,
             onSignOut = onSignOut,
             contentPadding = contentPadding
         )
@@ -350,6 +351,12 @@ fun Screen05ActiveWorkout(
                     IconButton(onClick = onSignOut) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sair", tint = TextSecondary)
                     }
+                }
+            }
+
+            if (updateStatus.isUpdateAvailable) {
+                item {
+                    AppUpdateNotificationBanner(updateStatus = updateStatus)
                 }
             }
 
@@ -984,11 +991,11 @@ private fun NextTrainingDayLockedView(
     activeStudent: Student?,
     schedule: WorkoutScheduleDecision,
     nowMillis: Long,
+    updateStatus: AppUpdateStatus,
     pendingPayment: PaymentRecord?,
     onOpenAvatarDialog: () -> Unit,
     onOpenCompletedWorkout: (logId: String, workoutId: String) -> Unit,
     onOpenEvolution: () -> Unit,
-    onOpenCopilot: () -> Unit,
     onSignOut: () -> Unit,
     contentPadding: PaddingValues
 ) {
@@ -1048,6 +1055,12 @@ private fun NextTrainingDayLockedView(
                     IconButton(onClick = onSignOut) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sair", tint = TextSecondary)
                     }
+                }
+            }
+
+            if (updateStatus.isUpdateAvailable) {
+                item {
+                    AppUpdateNotificationBanner(updateStatus = updateStatus)
                 }
             }
 
@@ -1244,25 +1257,14 @@ private fun NextTrainingDayLockedView(
                 )
             }
 
-            // Helpful recovery actions while resting
+            // Helpful recovery action while resting
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    LiquidGlassButton(
-                        text = "Evolução & IA",
-                        icon = Icons.Filled.ShowChart,
-                        onClick = onOpenEvolution,
-                        modifier = Modifier.weight(1f)
-                    )
-                    LiquidGlassButton(
-                        text = "Dieta & Sono",
-                        icon = Icons.Filled.AutoAwesome,
-                        onClick = onOpenCopilot,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                LiquidGlassButton(
+                    text = "Ver Minha Evolução Física",
+                    icon = Icons.Filled.ShowChart,
+                    onClick = onOpenEvolution,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

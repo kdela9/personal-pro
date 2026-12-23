@@ -94,10 +94,10 @@ enum class NotificationType(val label: String) {
     PIX_RECEIVED("Pix Recebido"),
     INVITE_ACTIVATED("Convite Ativado"),
     WORKOUT_RELEASED("Ficha Liberada"),
-    AI_ASSESSMENT("Avaliação IA"),
+    AI_ASSESSMENT("Avaliação Física"),
     BIOMETRIC_ASSESSMENT("Avaliação Física"),
-    DIRECT_MESSAGE("Mensagem no Chat"),
-    MEAL_PLAN_RELEASED("Plano Alimentar");
+    DIRECT_MESSAGE("Aviso"),
+    MEAL_PLAN_RELEASED("Atualização");
 
     companion object {
         fun fromRaw(raw: String?): NotificationType =

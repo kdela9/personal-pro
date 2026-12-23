@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -62,7 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.AdminConfig
+import com.example.data.AppUpdateStatus
 import com.example.data.BillingConfig
 import com.example.data.SubscriptionStatus
 import com.example.data.TrainerProfile
@@ -98,9 +101,11 @@ import java.util.Locale
 fun Screen18AdminPanel(
     currentAdminUid: String,
     billingConfig: BillingConfig,
+    updateStatus: AppUpdateStatus = AppUpdateStatus(),
     trainers: List<TrainerProfile>,
     isBusy: Boolean,
     onSaveBillingConfig: (billingEnabled: Boolean, monthlyPriceCents: Long, trialDays: Int, asaasEnvironment: String) -> Unit,
+    onPublishAppUpdate: (versionCode: Int, versionName: String, headline: String) -> Unit = { _, _, _ -> },
     onSetTrainerFreeAccess: (targetUid: String, granted: Boolean, note: String) -> Unit,
     onDeleteAccount: (targetUid: String) -> Unit,
     onWipeAllTestAccounts: (alsoCleanAdminTestData: Boolean) -> Unit,
@@ -118,6 +123,11 @@ fun Screen18AdminPanel(
     var envIndex by remember(billingConfig.asaasEnvironment) {
         mutableIntStateOf(if (billingConfig.asaasEnvironment == "PRODUCTION") 1 else 0)
     }
+
+    val nextSuggestedCode = maxOf(BuildConfig.VERSION_CODE, updateStatus.latestVersionCode) + 1
+    var releaseCodeInput by remember(updateStatus.latestVersionCode) { mutableStateOf(nextSuggestedCode.toString()) }
+    var releaseNameInput by remember(updateStatus.latestVersionName) { mutableStateOf("2.${nextSuggestedCode - 20}.0") }
+    var releaseHeadlineInput by remember { mutableStateOf("Nova versão disponível no site oficial! Toque para baixar.") }
 
     var searchQuery by remember { mutableStateOf("") }
     var alsoCleanAdminData by remember { mutableStateOf(true) }
@@ -180,7 +190,7 @@ fun Screen18AdminPanel(
                         ) {
                             VipGoldBadge(label = "DONO DO APP • ACESSO EXCLUSIVO")
                             PulsatingStatusPill(
-                                label = if (billingConfig.billingEnabled) "ASAAS ATIVO" else "MODO TESTES GRÁTIS",
+                                label = if (billingConfig.billingEnabled) "ASAAS ATIVO" else "ACESSO LIBERADO",
                                 isPositive = !billingConfig.billingEnabled
                             )
                         }
@@ -196,7 +206,98 @@ fun Screen18AdminPanel(
                     }
                 }
 
-                // Card 1 — Test Account Cleanup Tool
+                // Card 0 — Publish App Update Notification (notifies all users -> tap opens official website)
+                item {
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        cornerRadius = 22.dp,
+                        fillColor = ImperialGold.copy(alpha = 0.08f),
+                        borderBrush = VipGoldBorderBrush,
+                        specularSheen = true,
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(ImperialGold.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SystemUpdate,
+                                    contentDescription = "Publicar aviso de atualização",
+                                    tint = LightGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Notificar Nova Atualização",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "Versão atual instalada: v${BuildConfig.VERSION_NAME} (código ${BuildConfig.VERSION_CODE}). Ao publicar, todos os usuários recebem a notificação e ao tocar vão direto para o site baixar.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ObsidianTextField(
+                                value = releaseCodeInput,
+                                onValueChange = { releaseCodeInput = it.filter(Char::isDigit).take(4) },
+                                label = "Código Versão",
+                                placeholder = nextSuggestedCode.toString(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(0.75f),
+                                tag = "admin_release_code_input"
+                            )
+                            ObsidianTextField(
+                                value = releaseNameInput,
+                                onValueChange = { releaseNameInput = it.take(20) },
+                                label = "Nome da Versão",
+                                placeholder = "2.18.0",
+                                modifier = Modifier.weight(1f),
+                                tag = "admin_release_name_input"
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        ObsidianTextField(
+                            value = releaseHeadlineInput,
+                            onValueChange = { releaseHeadlineInput = it.take(120) },
+                            label = "Mensagem da Notificação",
+                            placeholder = "Nova versão disponível no site oficial!",
+                            tag = "admin_release_headline_input"
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+                        GoldFlowButton(
+                            text = "Enviar Aviso de Atualização a Todos",
+                            icon = Icons.Filled.SystemUpdate,
+                            loading = isBusy,
+                            onClick = {
+                                val code = releaseCodeInput.toIntOrNull() ?: nextSuggestedCode
+                                val verName = releaseNameInput.trim().ifBlank { "2.${code - 20}.0" }
+                                val msg = releaseHeadlineInput.trim()
+                                HapticFeedback.setComplete(context)
+                                onPublishAppUpdate(code, verName, msg)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            tag = "admin_publish_update_btn"
+                        )
+                    }
+                }
+
+                // Card 1 — Account Cleanup Tool
                 item {
                     LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -217,7 +318,7 @@ fun Screen18AdminPanel(
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.CleaningServices,
-                                    contentDescription = "Limpar contas de teste",
+                                    contentDescription = "Limpar contas cadastradas",
                                     tint = CrimsonAlert,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -225,12 +326,12 @@ fun Screen18AdminPanel(
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Limpar Contas de Teste",
+                                    text = "Limpar Contas Cadastradas",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Apaga contas antigas, convites e vínculos de teste no banco para você recriar tudo do zero ($otherAccountsCount outra(s) conta(s)).",
+                                    text = "Apaga contas antigas, convites e vínculos no banco para você recomeçar do zero ($otherAccountsCount outra(s) conta(s)).",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -255,7 +356,7 @@ fun Screen18AdminPanel(
                                 )
                             )
                             Text(
-                                text = "Limpar também alunos, treinos e testes da minha conta Admin",
+                                text = "Limpar também alunos e treinos da minha conta Admin",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextPrimary
                             )
@@ -263,7 +364,7 @@ fun Screen18AdminPanel(
 
                         Spacer(Modifier.height(10.dp))
                         LiquidGlassButton(
-                            text = if (isBusy) "Limpando banco de testes..." else "Limpar Todas as Contas de Teste",
+                            text = if (isBusy) "Limpando banco..." else "Limpar Contas Cadastradas",
                             icon = Icons.Filled.DeleteForever,
                             onClick = {
                                 if (!isBusy) {
@@ -299,9 +400,9 @@ fun Screen18AdminPanel(
                                 )
                                 Text(
                                     text = if (billingEnabled) {
-                                        "ATIVADA: novos Personais têm teste grátis e depois pagam pelo Asaas (exceto VIPs liberados por você)."
+                                        "ATIVADA: novos Personais têm período inicial gratuito e depois pagam pelo Asaas (exceto VIPs liberados por você)."
                                     } else {
-                                        "DESLIGADA (Modo Gratuito para Testes): todo mundo usa sem cobrança até você ativar."
+                                        "DESLIGADA (Acesso Gratuito Liberado): todo mundo usa sem cobrança até você ativar."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (billingEnabled) AmberWarning else EmeraldActive
@@ -356,7 +457,7 @@ fun Screen18AdminPanel(
                         )
                         Spacer(Modifier.height(6.dp))
                         GlassSegmentedSwitch(
-                            options = listOf("Sandbox (Testes)", "Produção (Real)"),
+                            options = listOf("Homologação (Sandbox)", "Produção (Real)"),
                             selectedIndex = envIndex,
                             onSelect = { envIndex = it }
                         )
@@ -465,7 +566,7 @@ fun Screen18AdminPanel(
                             trainer.subscriptionStatus == SubscriptionStatus.ACTIVE_PRO.name -> "PRO ASAAS"
                             trainer.subscriptionStatus == SubscriptionStatus.PAST_DUE.name -> "ATRASADO"
                             trainer.subscriptionStatus == SubscriptionStatus.EXPIRED.name -> "EXPIRADO"
-                            else -> "TESTE GRÁTIS"
+                            else -> "PERÍODO INICIAL"
                         }
                         val statusColor = when {
                             isAdminAccount -> LightGold
@@ -540,7 +641,7 @@ fun Screen18AdminPanel(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.DeleteForever,
-                                            contentDescription = "Excluir conta de teste",
+                                            contentDescription = "Excluir conta",
                                             tint = CrimsonAlert
                                         )
                                     }
@@ -617,13 +718,13 @@ fun Screen18AdminPanel(
         AlertDialog(
             onDismissRequest = { showWipeAllConfirm = false },
             containerColor = GraphiteElevated,
-            title = { Text("Limpar Contas de Teste?", color = TextPrimary) },
+            title = { Text("Limpar Contas Cadastradas?", color = TextPrimary) },
             text = {
                 Text(
                     text = if (alsoCleanAdminData) {
-                        "Isso vai apagar todas as outras contas de teste, todos os convites, vínculos de alunos e também os alunos/treinos de teste da sua conta Admin para recomeçar limpo."
+                        "Isso vai apagar todas as outras contas, todos os convites, vínculos de alunos e também os alunos/treinos da sua conta Admin para recomeçar limpo."
                     } else {
-                        "Isso vai apagar todas as outras contas de teste, convites e vínculos no Firestore, mantendo sua conta Admin intacta."
+                        "Isso vai apagar todas as outras contas, convites e vínculos no Firestore, mantendo sua conta Admin intacta."
                     },
                     color = TextSecondary
                 )

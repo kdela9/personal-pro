@@ -1,7 +1,7 @@
 {
   "name": "PERSONAL PRO — Treino & Consultoria",
   "short_name": "Personal Pro",
-  "description": "Plataforma de alta performance para Personal Trainers e Alunos com treinos A/B/C/D/E, plano alimentar, chat direto e evolução em tempo real.",
+  "description": "Plataforma de alta performance para Personal Trainers e Alunos com treinos A/B/C/D/E, evolução física, vídeos 3D e acompanhamento em tempo real.",
   "start_url": "/app/",
   "scope": "/",
   "display": "standalone",

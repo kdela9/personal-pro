@@ -317,7 +317,7 @@ fun ExerciseMotionVideoViewport(
         // 1. Dynamic Ken Burns Photorealistic Luxury Gym Backdrop
         Image(
             painter = painterResource(id = imageResId),
-            contentDescription = "Vídeo IA demonstração de $title",
+            contentDescription = "Demonstração 3D de $title",
             contentScale = ContentScale.Crop,
             alpha = backdropAlpha,
             modifier = Modifier
@@ -390,7 +390,7 @@ fun ExerciseMotionVideoViewport(
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
-                        text = if (isPlaying) "IA 3D • 60FPS" else "VÍDEO IA",
+                        text = if (isPlaying) "3D • 60FPS" else "VÍDEO 3D",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = if (isPlaying) EmeraldActive else ChampagneGold
                     )
@@ -456,7 +456,7 @@ fun ExerciseMotionVideoViewport(
                 ) {
                     Icon(
                         imageVector = if (voiceEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                        contentDescription = if (voiceEnabled) "Silenciar narrador IA" else "Ativar narrador IA",
+                        contentDescription = if (voiceEnabled) "Silenciar guia de voz" else "Ativar guia de voz",
                         tint = if (voiceEnabled) LightGold else TextSecondary,
                         modifier = Modifier.size(15.dp)
                     )
@@ -579,13 +579,13 @@ fun ExerciseMotionVideoViewport(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = "Reproduzir vídeo IA",
+                        contentDescription = "Reproduzir demonstração 3D",
                         tint = LightGold,
                         modifier = Modifier.size(32.dp)
                     )
                 }
                 Text(
-                    text = "ASSISTIR SIMULAÇÃO 3D IA",
+                    text = "ASSISTIR DEMONSTRAÇÃO 3D",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = LightGold,
                     modifier = Modifier
@@ -708,7 +708,7 @@ fun ExerciseMotionVideoViewport(
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (isPlaying) "Pausar vídeo IA" else "Reproduzir vídeo IA",
+                        contentDescription = if (isPlaying) "Pausar vídeo 3D" else "Reproduzir vídeo 3D",
                         tint = LightGold,
                         modifier = Modifier
                             .size(20.dp)
@@ -719,7 +719,7 @@ fun ExerciseMotionVideoViewport(
                     )
                     Icon(
                         imageVector = Icons.Filled.Replay,
-                        contentDescription = "Reiniciar vídeo IA",
+                        contentDescription = "Reiniciar vídeo 3D",
                         tint = TextSecondary,
                         modifier = Modifier
                             .size(18.dp)
@@ -738,7 +738,7 @@ fun ExerciseMotionVideoViewport(
                 }
 
                 Text(
-                    text = "${muscleGroup.uppercase()} • ${if (voiceEnabled) "VOZ IA" else "LOOP 3D"}",
+                    text = "${muscleGroup.uppercase()} • ${if (voiceEnabled) "GUIA DE VOZ" else "LOOP 3D"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChampagneGold
                 )
@@ -789,7 +789,7 @@ fun AiExerciseVisualMotionCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Text(
-                    text = "Estúdio IA 3D • Cadência: $tempoLabel",
+                    text = "Estúdio 3D • Cadência: $tempoLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = ChampagneGold
                 )
@@ -862,7 +862,7 @@ fun ExerciseMotionVideoDialog(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "ESTÚDIO BIOMECÂNICO IA • 60FPS",
+                                text = "ESTÚDIO BIOMECÂNICO • 60FPS",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ChampagneGold
                             )
@@ -880,7 +880,7 @@ fun ExerciseMotionVideoDialog(
                         },
                         modifier = Modifier.testTag("ai_video_dialog_close")
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Fechar vídeo IA", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = "Fechar vídeo 3D", tint = TextSecondary)
                     }
                 }
 

@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.personalpro.xkvqzr"
     minSdk = 24
     targetSdk = 36
-    versionCode = 37
-    versionName = "2.17.0"
+    versionCode = 38
+    versionName = "2.18.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -107,7 +107,7 @@ dependencies {
   // implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
-  implementation(libs.firebase.ai)
+  // implementation(libs.firebase.ai)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.messaging)

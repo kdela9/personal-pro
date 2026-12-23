@@ -1,6 +1,7 @@
 package com.example.messaging
 
 import android.util.Log
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.RoleMode
 import com.example.util.PersonalProNotifications
@@ -18,8 +19,8 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Receives real-time Firebase Cloud Messaging (FCM) push notifications for Personal Trainers
- * (completed student workouts, physical/AI assessments, direct messages, new invites) and
- * keeps refreshed FCM device tokens synchronized in Firestore.
+ * (completed student workouts, physical assessments, new invites) and Students (released workouts,
+ * completed workout details, app updates) and keeps refreshed FCM device tokens synchronized in Firestore.
  */
 class PersonalProMessagingService : FirebaseMessagingService() {
 
@@ -75,13 +76,28 @@ class PersonalProMessagingService : FirebaseMessagingService() {
         val splitTab = (data["splitTab"] ?: data["split_tab"]).orEmpty().trim().uppercase()
         val explicitRoute = data["route"].orEmpty().trim()
 
+        if (type == "APP_UPDATE") {
+            val versionCode = data["versionCode"]?.toIntOrNull() ?: (BuildConfig.VERSION_CODE + 1)
+            val versionName = data["versionName"].orEmpty().ifBlank { "nova versão" }
+            val headline = data["body"]?.takeIf { it.isNotBlank() }
+                ?: remoteMessage.notification?.body?.takeIf { it.isNotBlank() }
+                ?: "Toque para abrir o site oficial e baixar a versão mais recente."
+            val siteUrl = data["storeUrl"].orEmpty()
+            PersonalProNotifications.showUpdateAvailableNotification(
+                context = applicationContext,
+                latestVersionCode = versionCode,
+                latestVersionName = versionName,
+                headline = headline,
+                siteUrl = siteUrl
+            )
+            return
+        }
+
         val isStudentMessage = audience == "STUDENT" ||
             data["channelId"] == PersonalProNotifications.CHANNEL_STUDENT ||
             explicitRoute.startsWith("student/", ignoreCase = true) ||
             type == "WORKOUT_RELEASED" ||
-            type == "MEAL_PLAN_RELEASED" ||
-            type == "WORKOUT_COMPLETED_STUDENT" ||
-            type == "DIRECT_MESSAGE_STUDENT"
+            type == "WORKOUT_COMPLETED_STUDENT"
 
         val channelId = when (data["channelId"]) {
             PersonalProNotifications.CHANNEL_STUDENT -> PersonalProNotifications.CHANNEL_STUDENT
@@ -101,11 +117,7 @@ class PersonalProMessagingService : FirebaseMessagingService() {
                 }
                 type == "WORKOUT_COMPLETED" -> "Treino Concluído!"
                 type == "WORKOUT_RELEASED" -> "Novo Treino Liberado!"
-                type == "MEAL_PLAN_RELEASED" -> "Plano Alimentar Liberado!"
-                type == "BIOMETRIC_ASSESSMENT" || type == "AI_ASSESSMENT" -> "Nova Avaliação Física!"
-                type == "DIRECT_MESSAGE" || type == "DIRECT_MESSAGE_STUDENT" -> {
-                    if (isStudentMessage) "Nova Mensagem do Personal" else "Nova Mensagem de Aluno"
-                }
+                type == "BIOMETRIC_ASSESSMENT" -> "Nova Avaliação Física!"
                 else -> "PERSONAL PRO"
             }
 
@@ -128,10 +140,6 @@ class PersonalProMessagingService : FirebaseMessagingService() {
                 when {
                     workoutLogId.isNotBlank() || type == "WORKOUT_COMPLETED" || type == "WORKOUT_COMPLETED_STUDENT" ->
                         "student/workout/completed"
-                    type == "DIRECT_MESSAGE" || type == "DIRECT_MESSAGE_STUDENT" ->
-                        "student/chat"
-                    type == "MEAL_PLAN_RELEASED" ->
-                        "student/copilot"
                     else ->
                         "student/workout/active"
                 }

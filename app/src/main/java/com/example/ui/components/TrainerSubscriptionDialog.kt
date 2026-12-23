@@ -279,7 +279,7 @@ private fun TrainerSubscriptionContent(
                     )
                 }
                 Text(
-                    text = "Alunos ilimitados, fichas A/B/C/D/E, IA, Chat, Plano Alimentar e liberação automática assim que o pagamento no Asaas for confirmado.",
+                    text = "Alunos ilimitados, fichas A/B/C/D/E, evolução física com fotos, vídeos 3D e liberação automática assim que o pagamento no Asaas for confirmado.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )

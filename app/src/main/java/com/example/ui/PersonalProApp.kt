@@ -21,10 +21,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.CircularProgressIndicator
@@ -97,21 +95,14 @@ import com.example.ui.screens.Screen03StudentProfile
 import com.example.ui.screens.Screen04WorkoutBuilder
 import com.example.ui.screens.Screen05ActiveWorkout
 import com.example.ui.screens.Screen06Evolution
-import com.example.ui.screens.Screen07Copilot
-import com.example.ui.screens.Screen08StudentWaiting
 import com.example.ui.screens.Screen09Financial
 import com.example.ui.screens.Screen10Notifications
 import com.example.ui.screens.Screen11Invite
 import com.example.ui.screens.Screen12NewStudentInvite
 import com.example.ui.screens.Screen13StudentWelcome
 import com.example.ui.screens.Screen14WorkoutSummary
-import com.example.ui.screens.Screen15CoachChatInbox
-import com.example.ui.screens.Screen15DirectChatThread
-import com.example.ui.screens.Screen16MealPlanEditor
 import com.example.ui.screens.Screen17CompletedWorkoutDetail
 import com.example.ui.screens.Screen18AdminPanel
-import com.example.ui.screens.ScreenWebPortal
-import com.example.ui.screens.WebPortalMode
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.ImperialGold
@@ -139,22 +130,13 @@ object PersonalProRoutes {
     const val COACH_FINANCIAL = "coach/financial"              // Tela 09 — /coach/financial
     const val COACH_NOTIFICATIONS = "coach/notifications"      // Tela 10 — /coach/notifications
     const val COACH_NEW_STUDENT = "coach/students/new"         // Tela 12 — /coach/students/new
-    const val COACH_CHAT_INBOX = "coach/chat"                  // Tela 15A — Caixa de Entrada do Personal
-    const val COACH_CHAT_THREAD = "coach/chat/{studentId}"     // Tela 15B — Conversa Direta com Aluno
-    const val COACH_NUTRITION = "coach/nutrition/{studentId}"  // Tela 16 — Plano Alimentar & Metas de Macros
 
     // [ÁREA DO ALUNO & EXECUÇÃO DE TREINO]
     const val STUDENT_ACTIVE_WORKOUT = "student/workout/active" // Tela 05 — /student/workout/active
     const val STUDENT_EVOLUTION = "student/evolution"           // Tela 06 — /student/evolution
-    const val STUDENT_CHAT = "student/chat"                     // Tela 15 — Chat Direto com Personal
-    const val STUDENT_COPILOT = "student/copilot"               // Tela 07 — /student/copilot
     const val STUDENT_WAITING = "student/waiting"               // Tela 08 — /student/waiting
     const val STUDENT_SUMMARY = "student/workout/summary"       // Tela 14 — /student/workout/summary
     const val STUDENT_COMPLETED_WORKOUT = "student/workout/completed?logId={logId}&workoutId={workoutId}&splitTab={splitTab}" // Tela 17 — Treino Concluído (Push FCM)
-
-    // [PORTAIS WEB SEPARADOS — SITE DO PERSONAL vs SITE DE CONVITE DO ALUNO]
-    const val WEB_PERSONAL_SITE = "web/personal"
-    const val WEB_STUDENT_SITE = "web/student/{coachCode}/{token}?trainer={trainer}"
 
     // [PAINEL ADMIN MASTER — EXCLUSIVO DO DONO DO APP]
     const val ADMIN_PANEL = "admin/panel"
@@ -162,8 +144,6 @@ object PersonalProRoutes {
     fun invite(token: String) = "invite/${token.ifBlank { "CONVITE-ALUNO" }}"
     fun studentWelcome(name: String) = "student/welcome/${name.ifBlank { "Atleta" }}"
     fun coachStudent(id: String) = "coach/student/$id"
-    fun coachChatThread(studentId: String) = "coach/chat/$studentId"
-    fun coachNutrition(studentId: String) = "coach/nutrition/$studentId"
     fun studentCompletedWorkout(
         logId: String? = null,
         workoutId: String? = null,
@@ -175,9 +155,6 @@ object PersonalProRoutes {
             if (!splitTab.isNullOrBlank()) add("splitTab=${Uri.encode(splitTab.trim().uppercase())}")
         }
         return if (params.isEmpty()) "student/workout/completed" else "student/workout/completed?${params.joinToString("&")}"
-    }
-    fun webStudentSite(coachCode: String, token: String, trainerName: String): String {
-        return "web/student/${Uri.encode(coachCode.ifBlank { "PERSONAL" })}/${Uri.encode(token)}?trainer=${Uri.encode(trainerName.ifBlank { "Seu Personal Trainer" })}"
     }
     fun coachWorkoutBuilder(
         workoutId: String? = null,
@@ -206,8 +183,6 @@ fun PersonalProRoot(
 
     var requestedRole by remember { mutableStateOf(RoleMode.TRAINER) }
     var manualInviteToken by remember { mutableStateOf("") }
-    var showPersonalSite by remember { mutableStateOf(false) }
-    var showGuestUpdateDialog by remember { mutableStateOf(false) }
     var showLaunchSplash by remember { mutableStateOf(true) }
     val effectiveInviteToken = deepLinkInviteToken.ifBlank { manualInviteToken }
 
@@ -232,32 +207,16 @@ fun PersonalProRoot(
         if (splashActive) {
             AuraGymLoadingScreen(playChime = true)
         } else if (user == null) {
-            if (showPersonalSite) {
-                ScreenWebPortal(
-                    mode = WebPortalMode.PersonalSite,
-                    onBack = { showPersonalSite = false },
-                    onOpenAppUpdates = { showGuestUpdateDialog = true }
-                )
-                if (showGuestUpdateDialog) {
-                    AppUpdateCenterDialog(
-                        updateStatus = AppUpdateStatus(),
-                        onCheckNow = {},
-                        onDismiss = { showGuestUpdateDialog = false }
-                    )
+            // Tela 01 — /auth (Personal Trainer + entrada de Aluno com código/link de convite)
+            Screen01Auth(
+                inviteLinkToken = effectiveInviteToken,
+                onManualInviteToken = { token ->
+                    manualInviteToken = token
+                },
+                onAuthSuccess = { role ->
+                    requestedRole = role
                 }
-            } else {
-                // Tela 01 — /auth (Personal Trainer + entrada de Aluno com código/link de convite)
-                Screen01Auth(
-                    inviteLinkToken = effectiveInviteToken,
-                    onManualInviteToken = { token ->
-                        manualInviteToken = token
-                    },
-                    onOpenPersonalSite = { showPersonalSite = true },
-                    onAuthSuccess = { role ->
-                        requestedRole = role
-                    }
-                )
-            }
+            )
         } else {
             key(user.uid) {
                 PersonalProAuthenticatedApp(
@@ -338,21 +297,9 @@ private fun PersonalProAuthenticatedApp(
     val assessmentsState by viewModel.assessmentsState.collectAsStateWithLifecycle()
     val paymentsState by viewModel.paymentsState.collectAsStateWithLifecycle()
     val notificationsState by viewModel.notificationsState.collectAsStateWithLifecycle()
-    val chatMessagesState by viewModel.chatMessagesState.collectAsStateWithLifecycle()
-    val mealPlansState by viewModel.mealPlansState.collectAsStateWithLifecycle()
-    val mealPlanAiState by viewModel.mealPlanAiState.collectAsStateWithLifecycle()
     val allHabitsState by viewModel.allHabitsState.collectAsStateWithLifecycle()
-    val todayHabitState by viewModel.todayHabitState.collectAsStateWithLifecycle()
     val inviteLookupState by viewModel.inviteLookupState.collectAsStateWithLifecycle()
     val pendingSummary by viewModel.pendingSummary.collectAsStateWithLifecycle()
-    val aiSuggestionState by viewModel.aiSuggestionState.collectAsStateWithLifecycle()
-    val copilotMessages by viewModel.copilotMessages.collectAsStateWithLifecycle()
-    val copilotStreaming by viewModel.copilotStreaming.collectAsStateWithLifecycle()
-    val coachBriefingState by viewModel.coachBriefingState.collectAsStateWithLifecycle()
-    val studentClinicalInsightState by viewModel.studentClinicalInsightState.collectAsStateWithLifecycle()
-    val evolutionInsightState by viewModel.evolutionInsightState.collectAsStateWithLifecycle()
-    val recoveryInsightState by viewModel.recoveryInsightState.collectAsStateWithLifecycle()
-    val physiqueVisionState by viewModel.physiqueVisionState.collectAsStateWithLifecycle()
     val appUpdateStatus by viewModel.appUpdateStatus.collectAsStateWithLifecycle()
     val billingConfig by viewModel.billingConfig.collectAsStateWithLifecycle()
     val adminTrainersState by viewModel.adminTrainersState.collectAsStateWithLifecycle()
@@ -361,10 +308,24 @@ private fun PersonalProAuthenticatedApp(
     val asaasCheckoutError by viewModel.asaasCheckoutError.collectAsStateWithLifecycle()
     var showAppUpdateDialog by remember { mutableStateOf(false) }
     var showSubscriptionDialog by remember { mutableStateOf(false) }
+    var lastNotifiedUpdateCode by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         PersonalProNotifications.ensureChannels(context)
-        viewModel.checkForAppUpdates(userInitiated = false)
+    }
+
+    // Automatically show Android OS Update Notification whenever a newer version is published -> tap opens official site!
+    LaunchedEffect(appUpdateStatus.isUpdateAvailable, appUpdateStatus.latestVersionCode) {
+        if (appUpdateStatus.isUpdateAvailable && appUpdateStatus.latestVersionCode > lastNotifiedUpdateCode) {
+            lastNotifiedUpdateCode = appUpdateStatus.latestVersionCode
+            PersonalProNotifications.showUpdateAvailableNotification(
+                context = context,
+                latestVersionCode = appUpdateStatus.latestVersionCode,
+                latestVersionName = appUpdateStatus.latestVersionName,
+                headline = appUpdateStatus.headline,
+                siteUrl = appUpdateStatus.storeUrl
+            )
+        }
     }
 
     LaunchedEffect(currentUserId, studentLinkState, initialInviteToken) {
@@ -406,25 +367,8 @@ private fun PersonalProAuthenticatedApp(
     val assessments = (assessmentsState as? UiState.Success)?.data.orEmpty()
     val payments = (paymentsState as? UiState.Success)?.data.orEmpty()
     val notifications = (notificationsState as? UiState.Success)?.data.orEmpty()
-    val chatMessages = (chatMessagesState as? UiState.Success)?.data.orEmpty()
-    val mealPlans = (mealPlansState as? UiState.Success)?.data.orEmpty()
     val allHabits = (allHabitsState as? UiState.Success)?.data.orEmpty()
     val unreadNotificationsCount = remember(notifications) { notifications.count { !it.readFlag } }
-    val unreadCoachChatCount = remember(chatMessages) {
-        chatMessages.count { it.senderRole == "STUDENT" && !it.readByTrainer }
-    }
-    val unreadChatByStudent = remember(chatMessages) {
-        chatMessages
-            .filter { it.senderRole == "STUDENT" && !it.readByTrainer }
-            .groupingBy { it.studentId }
-            .eachCount()
-    }
-    val unreadStudentChatCount = remember(chatMessages, activeStudent?.id) {
-        val stId = activeStudent?.id.orEmpty()
-        if (stId.isBlank()) 0
-        else chatMessages.count { it.studentId == stId && it.senderRole == "TRAINER" && !it.readByStudent }
-    }
-    val todayHabit = (todayHabitState as? UiState.Success)?.data
 
     val pendingStudentPayment = remember(payments, activeStudent?.id) {
         val stId = activeStudent?.id.orEmpty()
@@ -528,70 +472,6 @@ private fun PersonalProAuthenticatedApp(
         }
     }
 
-    // Real-time Android OS Notifications for Student when Personal Trainer sends a Direct Chat message!
-    val seenStudentChatIds = remember(currentUserId, activeStudent?.id) { mutableSetOf<String>() }
-    var studentChatInitialized by remember(currentUserId, activeStudent?.id) { mutableStateOf(false) }
-    LaunchedEffect(chatMessages, isStudentMode, activeStudent?.id) {
-        if (!isStudentMode || activeStudent == null) return@LaunchedEffect
-        val incomingFromCoach = chatMessages.filter {
-            it.studentId == activeStudent.id && it.senderRole == "TRAINER" && !it.readByStudent
-        }
-        if (!studentChatInitialized) {
-            seenStudentChatIds.addAll(incomingFromCoach.map { it.id })
-            studentChatInitialized = true
-            return@LaunchedEffect
-        }
-        val brandNew = incomingFromCoach.filter { it.id !in seenStudentChatIds }
-        brandNew.forEach { msg ->
-            seenStudentChatIds.add(msg.id)
-            val previewBody = when {
-                msg.text.isNotBlank() && msg.photoData.isNotBlank() -> "📷 ${msg.text}"
-                msg.photoData.isNotBlank() -> "📷 Enviou uma foto no Chat Direto"
-                else -> msg.text
-            }
-            PersonalProNotifications.showSystemNotification(
-                context = context,
-                channelId = PersonalProNotifications.CHANNEL_STUDENT,
-                notificationId = msg.id.hashCode(),
-                title = "Mensagem de ${msg.senderName.ifBlank { "Seu Personal" }}",
-                body = previewBody,
-                route = PersonalProRoutes.STUDENT_CHAT,
-                notificationType = "DIRECT_MESSAGE_STUDENT",
-                studentId = activeStudent.id
-            )
-        }
-    }
-
-    // Real-time Android OS Notifications for Student when Personal Trainer releases/updates a Meal Plan!
-    val seenMealPlanStamp = remember(currentUserId, activeStudent?.id) { mutableMapOf<String, Long>() }
-    var studentMealPlanInitialized by remember(currentUserId, activeStudent?.id) { mutableStateOf(false) }
-    LaunchedEffect(mealPlans, isStudentMode, activeStudent?.id) {
-        if (!isStudentMode || activeStudent == null) return@LaunchedEffect
-        val releasedPlan = mealPlans.firstOrNull { it.released && it.studentId == activeStudent.id }
-        val stamp = releasedPlan?.updatedAt?.seconds ?: releasedPlan?.createdAt?.seconds ?: 0L
-        if (!studentMealPlanInitialized) {
-            if (releasedPlan != null) seenMealPlanStamp[releasedPlan.id] = stamp
-            studentMealPlanInitialized = true
-            return@LaunchedEffect
-        }
-        if (releasedPlan != null) {
-            val prevStamp = seenMealPlanStamp[releasedPlan.id]
-            if (prevStamp == null || stamp > prevStamp) {
-                seenMealPlanStamp[releasedPlan.id] = stamp
-                PersonalProNotifications.showSystemNotification(
-                    context = context,
-                    channelId = PersonalProNotifications.CHANNEL_STUDENT,
-                    notificationId = ("meal_${releasedPlan.id}").hashCode(),
-                    title = "Plano Alimentar Liberado!",
-                    body = "${releasedPlan.title} (${releasedPlan.caloriesTarget} kcal • P:${releasedPlan.proteinGrams}g C:${releasedPlan.carbsGrams}g G:${releasedPlan.fatGrams}g) disponível na aba Copilot.",
-                    route = PersonalProRoutes.STUDENT_COPILOT,
-                    notificationType = "MEAL_PLAN_RELEASED",
-                    studentId = activeStudent.id
-                )
-            }
-        }
-    }
-
     val coachTabs = remember(unreadNotificationsCount) {
         listOf(
             NavTabItem(PersonalProRoutes.COACH_DASHBOARD, "Painel", Icons.Filled.Dashboard, "nav_coach_dashboard"),
@@ -606,18 +486,10 @@ private fun PersonalProAuthenticatedApp(
             )
         )
     }
-    val studentTabs = remember(unreadStudentChatCount) {
+    val studentTabs = remember {
         listOf(
             NavTabItem(PersonalProRoutes.STUDENT_ACTIVE_WORKOUT, "Treino", Icons.Filled.FitnessCenter, "nav_student_workout"),
-            NavTabItem(PersonalProRoutes.STUDENT_EVOLUTION, "Evolução", Icons.Filled.ShowChart, "nav_student_evolution"),
-            NavTabItem(
-                route = PersonalProRoutes.STUDENT_CHAT,
-                label = "Chat",
-                icon = Icons.Filled.Forum,
-                testTag = "nav_student_chat",
-                badgeCount = unreadStudentChatCount
-            ),
-            NavTabItem(PersonalProRoutes.STUDENT_COPILOT, "Copilot", Icons.Filled.AutoAwesome, "nav_student_copilot")
+            NavTabItem(PersonalProRoutes.STUDENT_EVOLUTION, "Evolução", Icons.Filled.ShowChart, "nav_student_evolution")
         )
     }
 
@@ -693,14 +565,6 @@ private fun PersonalProAuthenticatedApp(
                     ) {
                         launchSingleTop = true
                     }
-                }
-                payload.route == PersonalProRoutes.STUDENT_CHAT ||
-                    payload.notificationType.startsWith("DIRECT_MESSAGE", ignoreCase = true) -> {
-                    navigateTab(studentTabs[2])
-                }
-                payload.route == PersonalProRoutes.STUDENT_COPILOT ||
-                    payload.notificationType.equals("MEAL_PLAN_RELEASED", ignoreCase = true) -> {
-                    navigateTab(studentTabs[3])
                 }
                 payload.route == PersonalProRoutes.STUDENT_EVOLUTION -> {
                     navigateTab(studentTabs[1])
@@ -846,18 +710,8 @@ private fun PersonalProAuthenticatedApp(
                                 sessions = sessions,
                                 payments = payments,
                                 unreadNotificationsCount = notifications.count { !it.readFlag },
-                                coachBriefingState = coachBriefingState,
-                                onRequestCoachBriefing = {
-                                    viewModel.requestCoachBriefing(
-                                        trainerName = profile?.displayName?.ifBlank { defaultName } ?: defaultName,
-                                        students = students,
-                                        sessionsCount = sessions.size,
-                                        payments = payments
-                                    )
-                                },
                                 onOpenNewStudent = { navController.navigate(PersonalProRoutes.COACH_NEW_STUDENT) },
                                 onOpenStudentProfile = { stId ->
-                                    viewModel.clearStudentClinicalInsight()
                                     navController.navigate(PersonalProRoutes.coachStudent(stId))
                                 },
                                 onOpenWorkoutBuilder = { stId ->
@@ -868,18 +722,7 @@ private fun PersonalProAuthenticatedApp(
                                 onAddSession = { viewModel.addSession(it) },
                                 onToggleSessionStatus = { id, status -> viewModel.updateSessionStatus(id, status) },
                                 onUpdateTrainerPhoto = { photoData -> viewModel.updateTrainerPhoto(photoData) },
-                                onOpenPersonalSite = { navController.navigate(PersonalProRoutes.WEB_PERSONAL_SITE) },
-                                unreadChatCount = unreadCoachChatCount,
-                                unreadChatByStudent = unreadChatByStudent,
-                                onOpenChatInbox = { navController.navigate(PersonalProRoutes.COACH_CHAT_INBOX) },
-                                onOpenStudentChat = { stId ->
-                                    navController.navigate(PersonalProRoutes.coachChatThread(stId))
-                                },
                                 updateStatus = appUpdateStatus,
-                                onOpenAppUpdates = {
-                                    showAppUpdateDialog = true
-                                    viewModel.checkForAppUpdates(userInitiated = false)
-                                },
                                 isSuperAdmin = viewModel.isSuperAdmin,
                                 onOpenAdminPanel = { navController.navigate(PersonalProRoutes.ADMIN_PANEL) },
                                 onSignOut = handleSignOut,
@@ -903,10 +746,6 @@ private fun PersonalProAuthenticatedApp(
                                 workoutLogs = workoutLogs,
                                 assessments = assessments,
                                 habits = allHabits,
-                                clinicalInsightState = studentClinicalInsightState,
-                                onRequestClinicalInsight = { st, logs ->
-                                    viewModel.requestStudentClinicalInsight(st, logs)
-                                },
                                 onEnsureInvitePublished = { st ->
                                     viewModel.ensureInvitePublished(st, profile)
                                 },
@@ -917,111 +756,13 @@ private fun PersonalProAuthenticatedApp(
                                 onEditWorkout = { wkId, id ->
                                     navController.navigate(PersonalProRoutes.coachWorkoutBuilder(workoutId = wkId, studentId = id))
                                 },
-                                onOpenStudentWebPortal = { coachCode, token, tName ->
-                                    navController.navigate(PersonalProRoutes.webStudentSite(coachCode, token, tName))
-                                },
                                 onUpdateInjuryAlerts = { id, alerts -> viewModel.updateInjuryAlerts(id, alerts) },
                                 onUpdateStudentFee = { id, feeCents, name, createCharge ->
                                     viewModel.updateStudentMonthlyFee(id, feeCents, name, createCharge)
                                 },
-                                unreadChatCount = unreadChatByStudent[stId] ?: 0,
-                                onOpenDirectChat = { id ->
-                                    navController.navigate(PersonalProRoutes.coachChatThread(id))
-                                },
-                                mealPlan = mealPlans.firstOrNull { it.studentId == stId },
-                                onOpenMealPlanEditor = { id ->
-                                    viewModel.clearMealPlanAiState()
-                                    navController.navigate(PersonalProRoutes.coachNutrition(id))
-                                },
                                 onDeleteStudent = { id ->
                                     viewModel.deleteStudent(id) { navController.popBackStack() }
                                 }
-                            )
-                        }
-
-                        // Tela 16 — /coach/nutrition/{studentId} (Plano Alimentar & Metas de Macros)
-                        composable(
-                            route = PersonalProRoutes.COACH_NUTRITION,
-                            arguments = listOf(navArgument("studentId") { type = NavType.StringType })
-                        ) { entry ->
-                            val stId = entry.arguments?.getString("studentId").orEmpty()
-                            val student = students.firstOrNull { it.id == stId }
-                            val existingPlan = mealPlans.firstOrNull { it.studentId == stId }
-                            Screen16MealPlanEditor(
-                                student = student,
-                                existingPlan = existingPlan,
-                                aiState = mealPlanAiState,
-                                onRequestAiDraft = { stName, goal, weight, freq, kcal, p, c, f, water, notes ->
-                                    viewModel.requestAiMealPlanDraft(
-                                        studentName = stName,
-                                        goal = goal,
-                                        weightKg = weight,
-                                        weeklyFrequency = freq,
-                                        caloriesTarget = kcal,
-                                        proteinGrams = p,
-                                        carbsGrams = c,
-                                        fatGrams = f,
-                                        waterGoalMl = water,
-                                        restrictionsOrNotes = notes
-                                    )
-                                },
-                                onClearAiState = { viewModel.clearMealPlanAiState() },
-                                onSavePlan = { plan, mealsList, release ->
-                                    viewModel.saveMealPlan(plan, mealsList, release) {
-                                        navController.popBackStack()
-                                    }
-                                },
-                                onDeletePlan = { id ->
-                                    viewModel.deleteMealPlan(id) { navController.popBackStack() }
-                                },
-                                onBack = { navController.popBackStack() }
-                            )
-                        }
-
-                        // Tela 15A — Caixa de Entrada de Chat Direto do Personal
-                        composable(PersonalProRoutes.COACH_CHAT_INBOX) {
-                            Screen15CoachChatInbox(
-                                students = students,
-                                allMessages = chatMessages,
-                                onOpenStudentChat = { stId ->
-                                    navController.navigate(PersonalProRoutes.coachChatThread(stId))
-                                },
-                                onOpenNewStudent = { navController.navigate(PersonalProRoutes.COACH_NEW_STUDENT) },
-                                onBack = { navController.popBackStack() }
-                            )
-                        }
-
-                        // Tela 15B — Conversa Direta 1-para-1 (Perspectiva do Personal)
-                        composable(
-                            route = PersonalProRoutes.COACH_CHAT_THREAD,
-                            arguments = listOf(navArgument("studentId") { type = NavType.StringType })
-                        ) { entry ->
-                            val stId = entry.arguments?.getString("studentId").orEmpty()
-                            val student = students.firstOrNull { it.id == stId }
-                            val threadMessages = remember(chatMessages, stId) {
-                                chatMessages.filter { it.studentId == stId }
-                            }
-                            Screen15DirectChatThread(
-                                isStudentPerspective = false,
-                                trainerProfile = profile,
-                                student = student,
-                                messages = threadMessages,
-                                onSendMessage = { text, photoData ->
-                                    if (student != null) {
-                                        viewModel.sendDirectChatMessage(
-                                            studentId = student.id,
-                                            studentName = student.fullName,
-                                            senderRole = "TRAINER",
-                                            senderName = profile?.displayName?.ifBlank { defaultName } ?: defaultName,
-                                            text = text,
-                                            photoData = photoData
-                                        )
-                                    }
-                                },
-                                onMarkMessagesRead = { ids ->
-                                    viewModel.markChatMessagesRead(ids, byRole = "TRAINER")
-                                },
-                                onBack = { navController.popBackStack() }
                             )
                         }
 
@@ -1033,21 +774,6 @@ private fun PersonalProAuthenticatedApp(
                                 students = students,
                                 workouts = workouts,
                                 workoutLogs = workoutLogs,
-                                aiSuggestionState = aiSuggestionState,
-                                onRequestAiSuggestion = { stName, split, group, goal, freq, injuries, rpeAvg, notes, physiqueCtx ->
-                                    viewModel.requestCoachAiWorkoutSuggestion(
-                                        studentName = stName,
-                                        splitTab = split,
-                                        muscleGroup = group,
-                                        studentGoal = goal,
-                                        weeklyFrequency = freq,
-                                        injuryAlerts = injuries,
-                                        recentRpeAvg = rpeAvg,
-                                        coachNotes = notes,
-                                        aiPhysiqueContext = physiqueCtx
-                                    )
-                                },
-                                onClearAiSuggestion = { viewModel.clearAiSuggestion() },
                                 onUpdateStudentTrainingDays = { id, days, freq ->
                                     viewModel.updateStudentTrainingDays(id, days, freq)
                                 },
@@ -1106,21 +832,6 @@ private fun PersonalProAuthenticatedApp(
                                 students = students,
                                 workouts = workouts,
                                 workoutLogs = workoutLogs,
-                                aiSuggestionState = aiSuggestionState,
-                                onRequestAiSuggestion = { stName, split, group, goal, freq, injuries, rpeAvg, notes, physiqueCtx ->
-                                    viewModel.requestCoachAiWorkoutSuggestion(
-                                        studentName = stName,
-                                        splitTab = split,
-                                        muscleGroup = group,
-                                        studentGoal = goal,
-                                        weeklyFrequency = freq,
-                                        injuryAlerts = injuries,
-                                        recentRpeAvg = rpeAvg,
-                                        coachNotes = notes,
-                                        aiPhysiqueContext = physiqueCtx
-                                    )
-                                },
-                                onClearAiSuggestion = { viewModel.clearAiSuggestion() },
                                 onUpdateStudentTrainingDays = { id, days, freq ->
                                     viewModel.updateStudentTrainingDays(id, days, freq)
                                 },
@@ -1183,10 +894,14 @@ private fun PersonalProAuthenticatedApp(
                                 Screen18AdminPanel(
                                     currentAdminUid = currentUserId,
                                     billingConfig = billingConfig,
+                                    updateStatus = appUpdateStatus,
                                     trainers = allTrainers,
                                     isBusy = adminBusy,
                                     onSaveBillingConfig = { enabled, cents, days, env ->
                                         viewModel.saveBillingConfig(enabled, cents, days, env)
+                                    },
+                                    onPublishAppUpdate = { code, verName, headline ->
+                                        viewModel.publishAppUpdate(code, verName, headline)
                                     },
                                     onSetTrainerFreeAccess = { uid, granted, note ->
                                         viewModel.setTrainerFreeAccess(uid, granted, note)
@@ -1238,63 +953,6 @@ private fun PersonalProAuthenticatedApp(
                                 onBack = { navController.popBackStack() },
                                 onCreateStandaloneInvite = { tk, onCreated ->
                                     viewModel.createStandaloneInvite(tk, profile) { onCreated() }
-                                },
-                                onOpenStudentWebPortal = { coachCode, token, tName ->
-                                    navController.navigate(PersonalProRoutes.webStudentSite(coachCode, token, tName))
-                                }
-                            )
-                        }
-
-                        // Site Oficial do Personal Trainer (Atualizações & Acesso Gratuito de Lançamento)
-                        composable(PersonalProRoutes.WEB_PERSONAL_SITE) {
-                            ScreenWebPortal(
-                                mode = WebPortalMode.PersonalSite,
-                                updateStatus = appUpdateStatus,
-                                onBack = { navController.popBackStack() },
-                                onOpenAppUpdates = {
-                                    showAppUpdateDialog = true
-                                    viewModel.checkForAppUpdates(userInitiated = false)
-                                }
-                            )
-                        }
-
-                        // Site Exclusivo de Convite do Aluno (Separado — URL única por Personal Trainer)
-                        composable(
-                            route = PersonalProRoutes.WEB_STUDENT_SITE,
-                            arguments = listOf(
-                                navArgument("coachCode") { type = NavType.StringType },
-                                navArgument("token") { type = NavType.StringType },
-                                navArgument("trainer") {
-                                    type = NavType.StringType
-                                    defaultValue = "Seu Personal Trainer"
-                                }
-                            )
-                        ) { entry ->
-                            val coachCode = Uri.decode(entry.arguments?.getString("coachCode").orEmpty())
-                            val token = Uri.decode(entry.arguments?.getString("token").orEmpty())
-                            val trainerName = Uri.decode(entry.arguments?.getString("trainer").orEmpty())
-                            ScreenWebPortal(
-                                mode = WebPortalMode.StudentInviteSite(
-                                    coachCode = coachCode,
-                                    token = token,
-                                    trainerName = trainerName
-                                ),
-                                updateStatus = appUpdateStatus,
-                                onBack = { navController.popBackStack() },
-                                onOpenInviteInApp = { extractedToken ->
-                                    if (isExternalStudent) {
-                                        navController.navigate(PersonalProRoutes.invite(extractedToken)) {
-                                            popUpTo(PersonalProRoutes.WEB_STUDENT_SITE) { inclusive = true }
-                                        }
-                                    } else {
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar("Envie este link para o seu aluno abrir na conta Google dele.")
-                                        }
-                                    }
-                                },
-                                onOpenAppUpdates = {
-                                    showAppUpdateDialog = true
-                                    viewModel.checkForAppUpdates(userInitiated = false)
                                 }
                             )
                         }
@@ -1388,8 +1046,8 @@ private fun PersonalProAuthenticatedApp(
                                     viewModel.setPendingSummary(summary)
                                     navController.navigate(PersonalProRoutes.STUDENT_SUMMARY)
                                 },
-                                onOpenCopilot = { navigateTab(studentTabs[3]) },
                                 onOpenEvolution = { navigateTab(studentTabs[1]) },
+                                updateStatus = appUpdateStatus,
                                 pendingPayment = pendingStudentPayment,
                                 preferredWorkoutId = focusedWorkoutIdFromPush,
                                 preferredSplitTab = focusedSplitTabFromPush,
@@ -1423,8 +1081,8 @@ private fun PersonalProAuthenticatedApp(
                                     viewModel.setPendingSummary(summary)
                                     navController.navigate(PersonalProRoutes.STUDENT_SUMMARY)
                                 },
-                                onOpenCopilot = { navigateTab(studentTabs[3]) },
                                 onOpenEvolution = { navigateTab(studentTabs[1]) },
+                                updateStatus = appUpdateStatus,
                                 pendingPayment = pendingStudentPayment,
                                 preferredWorkoutId = focusedWorkoutIdFromPush,
                                 preferredSplitTab = focusedSplitTabFromPush,
@@ -1495,16 +1153,10 @@ private fun PersonalProAuthenticatedApp(
                         composable(PersonalProRoutes.STUDENT_SUMMARY) {
                             Screen14WorkoutSummary(
                                 summary = pendingSummary,
-                                recoveryInsightState = recoveryInsightState,
-                                onRequestRecoveryInsight = { sum, rpe ->
-                                    viewModel.requestPostWorkoutRecovery(sum, rpe)
-                                },
                                 onBack = {
-                                    viewModel.clearPostWorkoutRecovery()
                                     navController.popBackStack()
                                 },
                                 onFinalize = { sum, rpe, feedback ->
-                                    viewModel.clearPostWorkoutRecovery()
                                     viewModel.finishWorkoutWithSummary(sum, rpe, feedback) {
                                         navController.popBackStack()
                                     }
@@ -1514,142 +1166,17 @@ private fun PersonalProAuthenticatedApp(
 
                         // Tela 06 — /student/evolution
                         composable(PersonalProRoutes.STUDENT_EVOLUTION) {
-                            val studentOnlyAssessments = remember(assessments, activeStudent?.id, activeStudent?.fullName) {
-                                if (activeStudent == null) emptyList()
-                                else assessments.filter {
-                                    it.studentId == activeStudent.id ||
-                                        (it.studentId.isBlank() && it.studentName.equals(activeStudent.fullName, ignoreCase = true))
-                                }
-                            }
                             Screen06Evolution(
                                 activeStudent = activeStudent,
                                 assessments = assessments,
                                 workoutLogs = workoutLogs,
                                 students = students,
-                                evolutionInsightState = evolutionInsightState,
-                                physiqueVisionState = physiqueVisionState,
-                                onRequestEvolutionInsight = {
-                                    viewModel.requestEvolutionInsight(
-                                        studentName = activeStudent?.fullName ?: "Atleta",
-                                        goal = activeStudent?.goal ?: "Hipertrofia",
-                                        assessments = studentOnlyAssessments,
-                                        aiPhysiqueProfile = activeStudent?.aiPhysiqueProfile.orEmpty()
-                                    )
-                                },
-                                onAnalyzePhysiqueWithAi = { student, currentBmp, beforeBmp, existingList, knownWeight ->
-                                    viewModel.analyzePhysiqueWithVision(
-                                        student = student,
-                                        currentPhoto = currentBmp,
-                                        beforePhoto = beforeBmp,
-                                        existingAssessments = existingList,
-                                        knownWeightKg = knownWeight
-                                    )
-                                },
-                                onClearPhysiqueVision = { viewModel.clearPhysiqueVisionState() },
+                                updateStatus = appUpdateStatus,
                                 onUpdateStudentPhoto = { id, photoData -> viewModel.updateStudentPhoto(id, photoData) },
                                 onUpdateEvolutionPhotos = { id, before, after ->
                                     viewModel.updateStudentEvolutionPhotos(id, before, after)
                                 },
                                 onAddAssessment = { viewModel.addAssessment(it) },
-                                onSignOut = handleSignOut,
-                                contentPadding = innerPadding
-                            )
-                        }
-
-                        // Tela 15 — /student/chat (Chat Direto 1-para-1 com o Personal Trainer)
-                        composable(PersonalProRoutes.STUDENT_CHAT) {
-                            val stId = activeStudent?.id.orEmpty()
-                            val threadMessages = remember(chatMessages, stId) {
-                                if (stId.isBlank()) emptyList()
-                                else chatMessages.filter { it.studentId == stId }
-                            }
-                            Screen15DirectChatThread(
-                                isStudentPerspective = true,
-                                trainerProfile = profile,
-                                student = activeStudent,
-                                messages = threadMessages,
-                                onSendMessage = { text, photoData ->
-                                    val st = activeStudent
-                                    if (st != null) {
-                                        viewModel.sendDirectChatMessage(
-                                            studentId = st.id,
-                                            studentName = st.fullName,
-                                            senderRole = "STUDENT",
-                                            senderName = st.fullName.ifBlank { defaultName },
-                                            text = text,
-                                            photoData = photoData
-                                        )
-                                    }
-                                },
-                                onMarkMessagesRead = { ids ->
-                                    viewModel.markChatMessagesRead(ids, byRole = "STUDENT")
-                                },
-                                onBack = null,
-                                contentPadding = innerPadding
-                            )
-                        }
-
-                        // Tela 07 — /student/copilot
-                        composable(PersonalProRoutes.STUDENT_COPILOT) {
-                            val studentOnlyAssessments = remember(assessments, activeStudent?.id, activeStudent?.fullName) {
-                                if (activeStudent == null) emptyList()
-                                else assessments.filter {
-                                    it.studentId == activeStudent.id ||
-                                        (it.studentId.isBlank() && it.studentName.equals(activeStudent.fullName, ignoreCase = true))
-                                }
-                            }
-                            val releasedStudentWorkouts = remember(workouts, activeStudent?.id) {
-                                val stId = activeStudent?.id.orEmpty()
-                                if (stId.isBlank()) emptyList()
-                                else workouts.filter { it.released && it.studentId == stId }
-                            }
-                            val releasedStudentMealPlan = remember(mealPlans, activeStudent?.id) {
-                                val stId = activeStudent?.id.orEmpty()
-                                if (stId.isBlank()) null
-                                else mealPlans.firstOrNull { it.released && it.studentId == stId }
-                            }
-                            Screen07Copilot(
-                                activeStudent = activeStudent,
-                                todayHabit = todayHabit,
-                                mealPlan = releasedStudentMealPlan,
-                                studentAssessments = studentOnlyAssessments,
-                                studentWorkouts = releasedStudentWorkouts,
-                                chatMessages = copilotMessages,
-                                isStreaming = copilotStreaming,
-                                onUpdateStudentPhoto = { id, photoData -> viewModel.updateStudentPhoto(id, photoData) },
-                                onUpdateHabit = { water, goal, sleep, qual ->
-                                    viewModel.updateTodayHabit(
-                                        studentId = activeStudent?.id.orEmpty(),
-                                        waterMl = water,
-                                        waterGoalMl = goal,
-                                        sleepHours = sleep,
-                                        sleepQuality = qual
-                                    )
-                                },
-                                onToggleMealCheckIn = { plan, mealId ->
-                                    viewModel.toggleMealCheckIn(
-                                        studentId = activeStudent?.id.orEmpty(),
-                                        mealPlan = plan,
-                                        mealId = mealId,
-                                        currentHabit = todayHabit
-                                    )
-                                },
-                                onSendQuestion = { q, water, goal, sleep ->
-                                    viewModel.sendCopilotQuestion(
-                                        question = q,
-                                        student = activeStudent,
-                                        assessments = studentOnlyAssessments,
-                                        waterMl = water,
-                                        waterGoalMl = goal,
-                                        sleepHours = sleep
-                                    )
-                                },
-                                onOpenEvolutionForPhotoAi = { navigateTab(studentTabs[1]) },
-                                updateStatus = appUpdateStatus,
-                                onOpenAppUpdates = {
-                                    showAppUpdateDialog = true
-                                    viewModel.checkForAppUpdates(userInitiated = false)
-                                },
                                 onSignOut = handleSignOut,
                                 contentPadding = innerPadding
                             )
@@ -1662,9 +1189,6 @@ private fun PersonalProAuthenticatedApp(
                 AppUpdateCenterDialog(
                     updateStatus = appUpdateStatus,
                     onCheckNow = { viewModel.checkForAppUpdates(userInitiated = true) },
-                    onOpenOfficialSite = if (!isStudentMode) {
-                        { navController.navigate(PersonalProRoutes.WEB_PERSONAL_SITE) }
-                    } else null,
                     onDismiss = { showAppUpdateDialog = false }
                 )
             }

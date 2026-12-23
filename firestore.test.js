@@ -1747,6 +1747,44 @@ test("15. SuperAdmin RBAC, /appMeta/billingConfig, VIP free-access grants, tampe
     })
   );
 
+  // Verified SuperAdmin CAN publish /appMeta/latestRelease for instant app update notifications
+  await assertSucceeds(
+    adminDb.collection("appMeta").doc("latestRelease").set({
+      versionCode: 38,
+      versionName: "2.18.0",
+      releaseDate: "Atualização Oficial",
+      headline: "Nova versão v2.18.0 disponível no site oficial!",
+      highlights: ["Toque para abrir o site oficial e baixar a versão mais recente."],
+      storeUrl: "https://gen-lang-client-0440452948.web.app",
+      updatedAt: pastDate(900),
+    })
+  );
+  // Non-admin trainer & unverified email CANNOT publish /appMeta/latestRelease
+  await assertFails(
+    aliceDb.collection("appMeta").doc("latestRelease").set({
+      versionCode: 39,
+      versionName: "2.19.0",
+      releaseDate: "Atualização Oficial",
+      headline: "Fake update",
+      highlights: [],
+      storeUrl: "https://gen-lang-client-0440452948.web.app",
+      updatedAt: pastDate(900),
+    })
+  );
+  await assertFails(
+    fakeAdminUnverifiedDb.collection("appMeta").doc("latestRelease").set({
+      versionCode: 39,
+      versionName: "2.19.0",
+      releaseDate: "Atualização Oficial",
+      headline: "Fake update",
+      highlights: [],
+      storeUrl: "https://gen-lang-client-0440452948.web.app",
+      updatedAt: pastDate(900),
+    })
+  );
+  // Any signed-in user CAN read /appMeta/latestRelease
+  await assertSucceeds(aliceDb.collection("appMeta").doc("latestRelease").get());
+
   // Verified SuperAdmin CAN clean up test account documents & invites
   await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).delete());
 });

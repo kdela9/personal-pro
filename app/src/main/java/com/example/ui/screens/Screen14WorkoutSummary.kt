@@ -48,8 +48,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.scale
 import com.example.data.PendingWorkoutSummary
-import com.example.ui.components.AiTextState
-import com.example.ui.components.AuraAiInsightCard
 import com.example.ui.components.AuraTopBar
 import com.example.ui.components.BiometricPerformanceCard
 import com.example.ui.components.GoldFlowButton
@@ -84,8 +82,6 @@ import com.example.util.StrengthProgressionEngine
 @Composable
 fun Screen14WorkoutSummary(
     summary: PendingWorkoutSummary?,
-    recoveryInsightState: AiTextState,
-    onRequestRecoveryInsight: (PendingWorkoutSummary, selectedRpe: Int) -> Unit,
     onBack: () -> Unit,
     onFinalize: (PendingWorkoutSummary, rpe: Long, feedback: String) -> Unit
 ) {
@@ -343,18 +339,6 @@ fun Screen14WorkoutSummary(
                         if (rowStart == 1) Spacer(Modifier.height(8.dp))
                     }
                 }
-
-                // AI Post-Workout Recovery Advice tailored to Volume & Borg RPE
-                AuraAiInsightCard(
-                    badgeLabel = "RECUPERAÇÃO PÓS-TREINO • GEMINI IA",
-                    title = "Protocolo de Recuperação (RPE $selectedRpe)",
-                    subtitle = "Orientações personalizadas de hidratação, sono e descanso muscular para o esforço de hoje.",
-                    actionLabel = "Gerar Dica de Recuperação (IA)",
-                    state = recoveryInsightState,
-                    onGenerate = { onRequestRecoveryInsight(summary, selectedRpe) },
-                    modifier = Modifier.appleEntrance(3),
-                    buttonTag = "summary_ai_recovery_button"
-                )
 
                 // Direct Feedback Field to Trainer
                 LiquidGlassCard(

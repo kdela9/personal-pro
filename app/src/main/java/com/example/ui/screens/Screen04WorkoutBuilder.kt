@@ -34,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CheckCircle
@@ -108,7 +107,6 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VipGoldBorderBrush
 import com.example.util.HapticFeedback
 import com.example.util.WorkoutScheduleEngine
-import com.example.viewmodel.AiSuggestionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -125,7 +123,7 @@ private data class SplitDraftState(
 /**
  * Tela 04 — /coach/workout/builder (Montagem & Ficha de Treino)
  * Prescritor profissional com abas A/B/C/D/E, biblioteca de Modelos Prontos & Templates salvos na nuvem,
- * reordenação de exercícios, controle de séries/reps/carga/descanso, sugestão IA e liberação imediata.
+ * reordenação de exercícios, controle de séries/reps/carga/descanso e liberação imediata.
  */
 @Composable
 fun Screen04WorkoutBuilder(
@@ -135,19 +133,6 @@ fun Screen04WorkoutBuilder(
     students: List<Student>,
     workouts: List<WorkoutPlan> = emptyList(),
     workoutLogs: List<WorkoutLog>,
-    aiSuggestionState: AiSuggestionState,
-    onRequestAiSuggestion: (
-        studentName: String,
-        splitTab: String,
-        muscleGroup: String,
-        studentGoal: String,
-        weeklyFrequency: Long,
-        injuryAlerts: String,
-        recentRpeAvg: Double?,
-        coachNotes: String,
-        aiPhysiqueContext: String
-    ) -> Unit,
-    onClearAiSuggestion: () -> Unit,
     onUpdateStudentTrainingDays: (studentId: String, trainingDays: String, weeklyFrequency: Long) -> Unit = { _, _, _ -> },
     onUploadDemoVideo: suspend (localFile: File, onProgress: (Float) -> Unit) -> Result<String> = { file, _ ->
         Result.success(Uri.fromFile(file).toString())
@@ -232,7 +217,6 @@ fun Screen04WorkoutBuilder(
     var title by remember { mutableStateOf(WorkoutScheduleEngine.defaultTitleForSplit(currentSplit, selectedStudent?.goal)) }
     var muscleGroup by remember { mutableStateOf(WorkoutScheduleEngine.defaultMuscleGroupForSplit(currentSplit)) }
     var rpeTargetText by remember { mutableStateOf("8") }
-    var aiCoachNotes by remember(selectedStudentId, currentSplit) { mutableStateOf("") }
     var showAddExerciseDialog by remember { mutableStateOf(false) }
     var editingExerciseIndex by remember { mutableIntStateOf(-1) }
     var showTemplatesDialog by remember { mutableStateOf(false) }
@@ -258,7 +242,6 @@ fun Screen04WorkoutBuilder(
                 exercises = exercises.toList()
             )
         }
-        onClearAiSuggestion()
 
         val draft = localSplitDrafts[newKey]
         val plan = savedPlanForCurrentSplit
@@ -323,16 +306,6 @@ fun Screen04WorkoutBuilder(
                 uploadingExerciseIndex = -1
             }
         }
-    }
-
-    val selectedPhysiqueContext = remember(selectedStudent) {
-        if (selectedStudent == null) ""
-        else listOfNotNull(
-            selectedStudent.aiPhysiqueProfile.takeIf { it.isNotBlank() }?.let { "Perfil: $it" },
-            selectedStudent.aiStrengths.takeIf { it.isNotBlank() }?.let { "Pontos fortes: $it" },
-            selectedStudent.aiImprovements.takeIf { it.isNotBlank() }?.let { "Melhorar: $it" },
-            selectedStudent.aiCoachGuidance.takeIf { it.isNotBlank() }?.let { "Diretriz IA: $it" }
-        ).joinToString(" | ")
     }
 
     Box(
@@ -682,161 +655,6 @@ fun Screen04WorkoutBuilder(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(0.7f)
                         )
-                    }
-                }
-            }
-
-            // AI Assisted Coach Suggestion Card (Firebase AI Logic)
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .appleEntrance(index = 2),
-                    cornerRadius = 20.dp,
-                    fillColor = GlassLow,
-                    borderBrush = VipGoldBorderBrush,
-                    specularSheen = true,
-                    contentPadding = PaddingValues(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("IA INDIVIDUAL POR ALUNO", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
-                        }
-                        VipGoldBadge(label = (selectedStudent?.goal ?: "PERSONALIZADO").uppercase())
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (selectedStudent != null) {
-                            "Sugestão exclusiva para ${selectedStudent.fullName} (Objetivo: ${selectedStudent.goal} • ${selectedStudent.weeklyFrequency}x/sem), respeitando restrições articulares e avaliação corporal."
-                        } else {
-                            "Cadastre e selecione um aluno para gerar sugestões personalizadas por objetivo (Hipertrofia, Ganho de Massa, Emagrecimento)."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                    if (selectedPhysiqueContext.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(EmeraldActive.copy(alpha = 0.12f))
-                                .border(1.dp, EmeraldActive.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = EmeraldActive, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Avaliação Física por IA detectada — sugestões adaptadas ao físico de ${selectedStudent?.fullName?.substringBefore(" ")}!",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = EmeraldActive
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    ObsidianTextField(
-                        value = aiCoachNotes,
-                        onValueChange = { aiCoachNotes = it },
-                        label = "Foco extra para este aluno (Opcional)",
-                        placeholder = "Ex: Ênfase em ganho de massa superior ou máquinas"
-                    )
-                    Spacer(Modifier.height(12.dp))
-
-                    when (aiSuggestionState) {
-                        AiSuggestionState.Idle -> {
-                            LiquidGlassButton(
-                                text = "Gerar Treino IA p/ ${selectedStudent?.fullName?.substringBefore(" ") ?: "Aluno"}",
-                                icon = Icons.Filled.AutoAwesome,
-                                onClick = {
-                                    HapticFeedback.tap(context)
-                                    onRequestAiSuggestion(
-                                        selectedStudent?.fullName ?: "Aluno",
-                                        currentSplit,
-                                        muscleGroup.ifBlank { "Full Body" },
-                                        selectedStudent?.goal ?: "Hipertrofia",
-                                        selectedStudent?.weeklyFrequency ?: 4L,
-                                        selectedStudent?.injuryAlerts.orEmpty(),
-                                        selectedStudentAvgRpe,
-                                        aiCoachNotes.trim(),
-                                        selectedPhysiqueContext
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                tag = "builder_ai_suggest_button"
-                            )
-                        }
-
-                        AiSuggestionState.Loading -> {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CircularProgressIndicator(color = ImperialGold, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(10.dp))
-                                Text("Personalizando treino com Gemini IA...", style = MaterialTheme.typography.bodySmall, color = ChampagneGold)
-                            }
-                        }
-
-                        is AiSuggestionState.Error -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(aiSuggestionState.message, style = MaterialTheme.typography.bodySmall, color = CrimsonAlert)
-                                LiquidGlassButton(
-                                    text = "Tentar Novamente",
-                                    icon = Icons.Filled.AutoAwesome,
-                                    onClick = {
-                                        onRequestAiSuggestion(
-                                            selectedStudent?.fullName ?: "Aluno",
-                                            currentSplit,
-                                            muscleGroup.ifBlank { "Full Body" },
-                                            selectedStudent?.goal ?: "Hipertrofia",
-                                            selectedStudent?.weeklyFrequency ?: 4L,
-                                            selectedStudent?.injuryAlerts.orEmpty(),
-                                            selectedStudentAvgRpe,
-                                            aiCoachNotes.trim(),
-                                            selectedPhysiqueContext
-                                        )
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
-                        is AiSuggestionState.Success -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(aiSuggestionState.rationale, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                                aiSuggestionState.exercises.forEach { ex ->
-                                    Text(
-                                        text = "• ${ex.name} — ${ex.sets}x${ex.reps} • ${ex.restSec}s",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ChampagneGold
-                                    )
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    GoldFlowButton(
-                                        text = "Aplicar na Ficha",
-                                        icon = Icons.Filled.CheckCircle,
-                                        onClick = {
-                                            exercises.clear()
-                                            exercises.addAll(aiSuggestionState.exercises)
-                                            onClearAiSuggestion()
-                                        },
-                                        modifier = Modifier.weight(1f),
-                                        tag = "builder_apply_ai_button"
-                                    )
-                                    IconButton(onClick = onClearAiSuggestion) {
-                                        Icon(Icons.Filled.Close, contentDescription = "Descartar sugestão", tint = TextSecondary)
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }

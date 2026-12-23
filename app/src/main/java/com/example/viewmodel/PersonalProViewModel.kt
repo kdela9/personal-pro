@@ -1,13 +1,9 @@
 package com.example.viewmodel
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ai.AiCopilotService
-import com.example.ai.AiMealPlanDraft
-import com.example.ai.AiPhysiqueEvaluation
 import com.example.data.AdminBillingRepository
 import com.example.data.AdminConfig
 import com.example.data.AppReleaseRepository
@@ -16,12 +12,9 @@ import com.example.data.BillingConfig
 import com.example.data.BiometricAssessment
 import com.example.data.CloudVideoRepository
 import com.example.data.CoachNotification
-import com.example.data.DirectChatMessage
 import com.example.data.ExerciseItem
 import com.example.data.HabitDailyLog
 import com.example.data.InviteTicket
-import com.example.data.MealEntry
-import com.example.data.MealPlan
 import com.example.data.NotificationType
 import com.example.data.PaymentRecord
 import com.example.data.PaymentStatus
@@ -34,16 +27,13 @@ import com.example.data.SleepQuality
 import com.example.data.Student
 import com.example.data.StudentLink
 import java.io.File
-import com.example.data.SubscriptionStatus
 import com.example.data.TrainerProfile
 import com.example.data.TrainingSession
 import com.example.data.WorkoutLog
 import com.example.data.WorkoutPlan
-import com.example.ui.components.AiTextState
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,27 +56,6 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
-data class CopilotChatMessage(
-    val id: String,
-    val fromUser: Boolean,
-    val text: String,
-    val isError: Boolean = false
-)
-
-sealed interface AiSuggestionState {
-    data object Idle : AiSuggestionState
-    data object Loading : AiSuggestionState
-    data class Success(val rationale: String, val exercises: List<ExerciseItem>) : AiSuggestionState
-    data class Error(val message: String) : AiSuggestionState
-}
-
-sealed interface PhysiqueVisionState {
-    data object Idle : PhysiqueVisionState
-    data object Analyzing : PhysiqueVisionState
-    data class Success(val evaluation: AiPhysiqueEvaluation) : PhysiqueVisionState
-    data class Error(val message: String) : PhysiqueVisionState
-}
-
 sealed interface InviteLookupState {
     data object Idle : InviteLookupState
     data object Loading : InviteLookupState
@@ -95,18 +64,10 @@ sealed interface InviteLookupState {
     data class Error(val message: String) : InviteLookupState
 }
 
-sealed interface MealPlanAiState {
-    data object Idle : MealPlanAiState
-    data object Loading : MealPlanAiState
-    data class Success(val draft: AiMealPlanDraft) : MealPlanAiState
-    data class Error(val message: String) : MealPlanAiState
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class PersonalProViewModel(
     private val repository: PersonalProRepository,
     val currentUserId: String,
-    private val aiService: AiCopilotService = AiCopilotService(),
     private val releaseRepository: AppReleaseRepository? = null,
     private val cloudVideoRepository: CloudVideoRepository? = null,
     private val adminBillingRepository: AdminBillingRepository? = null,
@@ -120,6 +81,16 @@ class PersonalProViewModel(
 
     private val _appUpdateStatus = MutableStateFlow(AppUpdateStatus())
     val appUpdateStatus: StateFlow<AppUpdateStatus> = _appUpdateStatus.asStateFlow()
+
+    init {
+        releaseRepository?.let { repo ->
+            viewModelScope.launch {
+                repo.observeLatestRelease().collect { latest ->
+                    _appUpdateStatus.value = latest.copy(isChecking = false)
+                }
+            }
+        }
+    }
 
     private val _adminBusy = MutableStateFlow(false)
     val adminBusy: StateFlow<Boolean> = _adminBusy.asStateFlow()
@@ -144,46 +115,11 @@ class PersonalProViewModel(
     private val _pendingSummary = MutableStateFlow<PendingWorkoutSummary?>(null)
     val pendingSummary: StateFlow<PendingWorkoutSummary?> = _pendingSummary.asStateFlow()
 
-    private val _aiSuggestionState = MutableStateFlow<AiSuggestionState>(AiSuggestionState.Idle)
-    val aiSuggestionState: StateFlow<AiSuggestionState> = _aiSuggestionState.asStateFlow()
-
     private val _inviteLookupState = MutableStateFlow<InviteLookupState>(InviteLookupState.Idle)
     val inviteLookupState: StateFlow<InviteLookupState> = _inviteLookupState.asStateFlow()
 
-    private val _mealPlanAiState = MutableStateFlow<MealPlanAiState>(MealPlanAiState.Idle)
-    val mealPlanAiState: StateFlow<MealPlanAiState> = _mealPlanAiState.asStateFlow()
-
     private val _activeHabitStudentId = MutableStateFlow("")
     val activeHabitStudentId: StateFlow<String> = _activeHabitStudentId.asStateFlow()
-
-    private val _copilotMessages = MutableStateFlow(
-        listOf(
-            CopilotChatMessage(
-                id = "welcome",
-                fromUser = false,
-                text = "Olá! Sou seu Copilot Inteligente PERSONAL PRO. Posso te ajudar com dieta, macros, ideias de refeições, água, sono, recuperação e análise do seu físico e evolução — lembrando que a prescrição de treinos é exclusiva do seu Personal Trainer!"
-            )
-        )
-    )
-    val copilotMessages: StateFlow<List<CopilotChatMessage>> = _copilotMessages.asStateFlow()
-
-    private val _copilotStreaming = MutableStateFlow(false)
-    val copilotStreaming: StateFlow<Boolean> = _copilotStreaming.asStateFlow()
-
-    private val _physiqueVisionState = MutableStateFlow<PhysiqueVisionState>(PhysiqueVisionState.Idle)
-    val physiqueVisionState: StateFlow<PhysiqueVisionState> = _physiqueVisionState.asStateFlow()
-
-    private val _coachBriefingState = MutableStateFlow<AiTextState>(AiTextState.Idle)
-    val coachBriefingState: StateFlow<AiTextState> = _coachBriefingState.asStateFlow()
-
-    private val _studentClinicalInsightState = MutableStateFlow<AiTextState>(AiTextState.Idle)
-    val studentClinicalInsightState: StateFlow<AiTextState> = _studentClinicalInsightState.asStateFlow()
-
-    private val _evolutionInsightState = MutableStateFlow<AiTextState>(AiTextState.Idle)
-    val evolutionInsightState: StateFlow<AiTextState> = _evolutionInsightState.asStateFlow()
-
-    private val _recoveryInsightState = MutableStateFlow<AiTextState>(AiTextState.Idle)
-    val recoveryInsightState: StateFlow<AiTextState> = _recoveryInsightState.asStateFlow()
 
     // Check if the signed-in Google account is linked as a real external Student on their own phone
     val studentLinkState: StateFlow<UiState<StudentLink?>> =
@@ -330,42 +266,6 @@ class PersonalProViewModel(
                 is UiState.Success -> {
                     if (linkUi.data != null) flowOf(UiState.Success(emptyList()))
                     else repository.observeAllHabits(currentUserId).toSafeFlow("hábitos")
-                }
-            }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
-
-    // Real-time 1-on-1 Direct Chat messages (all threads for Coach, strictly student-isolated for Linked Student)
-    val chatMessagesState: StateFlow<UiState<List<DirectChatMessage>>> =
-        studentLinkState.flatMapLatest { linkUi ->
-            when (linkUi) {
-                is UiState.Loading -> flowOf(UiState.Loading)
-                is UiState.Error -> repository.observeAllChatMessages(currentUserId).toSafeFlow("chat direto")
-                is UiState.Success -> {
-                    val link = linkUi.data
-                    if (link != null) {
-                        repository.observeStudentChatMessages(link.trainerUid, link.studentId, currentUserId)
-                            .toSafeFlow("chat direto")
-                    } else {
-                        repository.observeAllChatMessages(currentUserId).toSafeFlow("chat direto")
-                    }
-                }
-            }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
-
-    // Personalized Meal Plans (Coach sees all student plans; Linked Student sees only their released plan)
-    val mealPlansState: StateFlow<UiState<List<MealPlan>>> =
-        studentLinkState.flatMapLatest { linkUi ->
-            when (linkUi) {
-                is UiState.Loading -> flowOf(UiState.Loading)
-                is UiState.Error -> repository.observeMealPlans(currentUserId).toSafeFlow("planos alimentares")
-                is UiState.Success -> {
-                    val link = linkUi.data
-                    if (link != null) {
-                        repository.observeStudentReleasedMealPlan(link.trainerUid, link.studentId, currentUserId)
-                            .toSafeFlow("meu plano alimentar")
-                    } else {
-                        repository.observeMealPlans(currentUserId).toSafeFlow("planos alimentares")
-                    }
                 }
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), UiState.Loading)
@@ -938,313 +838,6 @@ class PersonalProViewModel(
         }
     }
 
-    // --- Firebase AI Logic Copilot & Multimodal Vision Physique Evaluator ---
-    fun requestCoachAiWorkoutSuggestion(
-        studentName: String,
-        splitTab: String,
-        muscleGroup: String,
-        studentGoal: String,
-        weeklyFrequency: Long,
-        injuryAlerts: String,
-        recentRpeAvg: Double? = null,
-        coachNotes: String = "",
-        aiPhysiqueContext: String = ""
-    ) {
-        viewModelScope.launch {
-            _aiSuggestionState.value = AiSuggestionState.Loading
-            aiService.suggestWorkoutForCoach(
-                studentName = studentName,
-                splitTab = splitTab,
-                muscleGroup = muscleGroup,
-                studentGoal = studentGoal,
-                weeklyFrequency = weeklyFrequency,
-                injuryAlerts = injuryAlerts,
-                recentRpeAvg = recentRpeAvg,
-                coachNotes = coachNotes,
-                aiPhysiqueContext = aiPhysiqueContext
-            ).fold(
-                onSuccess = { (rationale, list) ->
-                    _aiSuggestionState.value = AiSuggestionState.Success(rationale, list)
-                },
-                onFailure = { err ->
-                    _aiSuggestionState.value = AiSuggestionState.Error(
-                        err.localizedMessage ?: "Não foi possível gerar sugestão da IA agora."
-                    )
-                }
-            )
-        }
-    }
-
-    fun clearAiSuggestion() {
-        _aiSuggestionState.value = AiSuggestionState.Idle
-    }
-
-    fun analyzePhysiqueWithVision(
-        student: Student,
-        currentPhoto: Bitmap,
-        beforePhoto: Bitmap?,
-        existingAssessments: List<BiometricAssessment>,
-        knownWeightKg: Double? = null
-    ) {
-        if (_physiqueVisionState.value is PhysiqueVisionState.Analyzing) return
-        viewModelScope.launch {
-            _physiqueVisionState.value = PhysiqueVisionState.Analyzing
-            val previousAssessment = existingAssessments.firstOrNull()
-            aiService.evaluatePhysiqueFromPhotos(
-                currentPhoto = currentPhoto,
-                beforePhoto = beforePhoto,
-                studentName = student.fullName,
-                goal = student.goal,
-                previousAssessment = previousAssessment,
-                knownWeightKg = knownWeightKg ?: student.weightKg.takeIf { it > 20.0 }
-            ).fold(
-                onSuccess = { eval ->
-                    val newAssessment = BiometricAssessment(
-                        studentName = student.fullName.ifBlank { "Aluno" },
-                        studentId = student.id,
-                        weightKg = eval.estimatedWeightKg,
-                        bodyFatPercent = eval.estimatedBodyFatPercent,
-                        leanMassKg = eval.estimatedLeanMassKg,
-                        restingHr = 0L,
-                        vo2Max = 0.0,
-                        chestCm = eval.estimatedChestCm,
-                        waistCm = eval.estimatedWaistCm,
-                        hipCm = eval.estimatedHipCm,
-                        armCm = eval.estimatedArmCm,
-                        thighCm = eval.estimatedThighCm,
-                        source = "AI_VISION",
-                        aiSummary = eval.physiqueProfile,
-                        aiGainsAndLosses = eval.gainsAndLosses,
-                        aiCoachNotes = eval.coachTrainingGuidance,
-                        notes = "Avaliação física preenchida por IA Vision"
-                    )
-                    repository.saveAiPhysiqueEvaluation(
-                        studentId = student.id,
-                        studentName = student.fullName,
-                        assessment = newAssessment,
-                        aiPhysiqueProfile = eval.physiqueProfile,
-                        aiStrengths = eval.strengths,
-                        aiImprovements = eval.improvements,
-                        aiCoachGuidance = eval.coachTrainingGuidance,
-                        trainerUidOverride = currentTrainerUidOverride()
-                    ).fold(
-                        onSuccess = {
-                            _physiqueVisionState.value = PhysiqueVisionState.Success(eval)
-                            _events.tryEmit("Avaliação por IA salva e enviada ao seu Personal!")
-                        },
-                        onFailure = { saveErr ->
-                            _physiqueVisionState.value = PhysiqueVisionState.Error(
-                                saveErr.localizedMessage ?: "Análise concluída, mas falhou ao salvar na nuvem."
-                            )
-                        }
-                    )
-                },
-                onFailure = { err ->
-                    Log.e(TAG, "Physique Vision analysis error", err)
-                    val msg = if (err is TimeoutCancellationException) {
-                        "Tempo limite de 60s atingido ao analisar foto. Tente novamente."
-                    } else {
-                        err.localizedMessage ?: "Não foi possível analisar a foto agora."
-                    }
-                    _physiqueVisionState.value = PhysiqueVisionState.Error(msg)
-                }
-            )
-        }
-    }
-
-    fun clearPhysiqueVisionState() {
-        _physiqueVisionState.value = PhysiqueVisionState.Idle
-    }
-
-    fun sendCopilotQuestion(
-        question: String,
-        student: Student?,
-        assessments: List<BiometricAssessment>,
-        waterMl: Long,
-        waterGoalMl: Long,
-        sleepHours: Double
-    ) {
-        val trimmed = question.trim()
-        if (trimmed.isEmpty() || _copilotStreaming.value) return
-
-        val userMsgId = "u_${System.currentTimeMillis()}"
-        val botMsgId = "b_${System.currentTimeMillis() + 1}"
-
-        _copilotMessages.value = _copilotMessages.value +
-            CopilotChatMessage(id = userMsgId, fromUser = true, text = trimmed) +
-            CopilotChatMessage(id = botMsgId, fromUser = false, text = "Analisando seu perfil e rotina...")
-
-        viewModelScope.launch {
-            _copilotStreaming.value = true
-            try {
-                val latest = assessments.firstOrNull()
-                val previous = assessments.getOrNull(1)
-                aiService.streamStudentCopilotAdvice(
-                    question = trimmed,
-                    studentName = student?.fullName.orEmpty(),
-                    goal = student?.goal.orEmpty(),
-                    waterMl = waterMl,
-                    waterGoalMl = waterGoalMl,
-                    sleepHours = sleepHours,
-                    latestAssessment = latest,
-                    previousAssessment = previous,
-                    aiPhysiqueProfile = student?.aiPhysiqueProfile.orEmpty(),
-                    aiStrengths = student?.aiStrengths.orEmpty(),
-                    aiImprovements = student?.aiImprovements.orEmpty()
-                ).collect { partial ->
-                    _copilotMessages.value = _copilotMessages.value.map { msg ->
-                        if (msg.id == botMsgId) msg.copy(text = partial) else msg
-                    }
-                }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Copilot stream timed out", e)
-                _copilotMessages.value = _copilotMessages.value.map { msg ->
-                    if (msg.id == botMsgId) {
-                        msg.copy(text = "Tempo limite excedido. Tente enviar novamente.", isError = true)
-                    } else msg
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Copilot stream error", e)
-                _copilotMessages.value = _copilotMessages.value.map { msg ->
-                    if (msg.id == botMsgId) {
-                        msg.copy(
-                            text = e.localizedMessage ?: "Falha ao conectar com a IA Copilot.",
-                            isError = true
-                        )
-                    } else msg
-                }
-            } finally {
-                _copilotStreaming.value = false
-            }
-        }
-    }
-
-    private fun launchAiStream(
-        target: MutableStateFlow<AiTextState>,
-        tag: String,
-        streamFactory: () -> Flow<String>
-    ) {
-        viewModelScope.launch {
-            target.value = AiTextState.Loading
-            var latestText = ""
-            try {
-                streamFactory().collect { partial ->
-                    latestText = partial
-                    target.value = AiTextState.Streaming(partial)
-                }
-                if (latestText.isNotBlank()) {
-                    target.value = AiTextState.Success(latestText)
-                } else {
-                    target.value = AiTextState.Error("A IA retornou uma resposta vazia.")
-                }
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "$tag timed out", e)
-                target.value = AiTextState.Error("Tempo limite de 60s atingido. Tente novamente.")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "$tag failed", e)
-                target.value = AiTextState.Error(e.localizedMessage ?: "Falha ao consultar a IA.")
-            }
-        }
-    }
-
-    fun requestCoachBriefing(
-        trainerName: String,
-        students: List<Student>,
-        sessionsCount: Int,
-        payments: List<PaymentRecord>
-    ) {
-        val activeCount = students.count { it.status == com.example.data.StudentStatus.ACTIVE.name }
-        val waitingNames = students.filter { !it.workoutReleased }.map { it.fullName }
-        val pendingCount = payments.count { it.status == PaymentStatus.PENDING.name }
-        val overdueCount = payments.count { it.status == PaymentStatus.OVERDUE.name }
-        launchAiStream(_coachBriefingState, "CoachBriefing") {
-            aiService.streamCoachDashboardBriefing(
-                trainerName = trainerName,
-                totalStudents = students.size,
-                activeStudents = activeCount,
-                waitingReleaseNames = waitingNames,
-                todaySessionsCount = sessionsCount,
-                pendingPaymentsCount = pendingCount,
-                overduePaymentsCount = overdueCount
-            )
-        }
-    }
-
-    fun requestStudentClinicalInsight(student: Student, logs: List<WorkoutLog>) {
-        val avgRpe = logs.map { it.rpeAchieved.toDouble() }.takeIf { it.isNotEmpty() }?.average()
-        val avgVolume = logs.map { it.totalVolumeKg }.takeIf { it.isNotEmpty() }?.average()
-        val physiqueSummary = listOf(student.aiPhysiqueProfile, student.aiImprovements, student.aiCoachGuidance)
-            .filter { it.isNotBlank() }
-            .joinToString(" | ")
-        launchAiStream(_studentClinicalInsightState, "StudentClinical") {
-            aiService.streamStudentClinicalInsight(
-                studentName = student.fullName,
-                goal = student.goal,
-                weeklyFrequency = student.weeklyFrequency,
-                adherencePercent = student.adherencePercent,
-                injuryAlerts = student.injuryAlerts,
-                recentRpeAvg = avgRpe,
-                recentVolumeKg = avgVolume,
-                aiPhysiqueSummary = physiqueSummary
-            )
-        }
-    }
-
-    fun clearStudentClinicalInsight() {
-        _studentClinicalInsightState.value = AiTextState.Idle
-    }
-
-    fun requestEvolutionInsight(
-        studentName: String,
-        goal: String,
-        assessments: List<BiometricAssessment>,
-        aiPhysiqueProfile: String = ""
-    ) {
-        if (assessments.isEmpty()) {
-            _evolutionInsightState.value = AiTextState.Error(
-                "Registre suas medidas ou faça a Avaliação por Foto IA primeiro para gerar a análise da sua evolução."
-            )
-            return
-        }
-        val ordered = assessments.reversed()
-        val first = ordered.first()
-        val latest = ordered.last()
-        launchAiStream(_evolutionInsightState, "EvolutionInsight") {
-            aiService.streamEvolutionInsight(
-                studentName = studentName,
-                goal = goal,
-                firstWeightKg = first.weightKg,
-                latestWeightKg = latest.weightKg,
-                firstBodyFat = first.bodyFatPercent,
-                latestBodyFat = latest.bodyFatPercent,
-                firstLeanMass = first.leanMassKg,
-                latestLeanMass = latest.leanMassKg,
-                assessmentsCount = assessments.size,
-                aiPhysiqueProfile = aiPhysiqueProfile
-            )
-        }
-    }
-
-    fun requestPostWorkoutRecovery(summary: PendingWorkoutSummary, selectedRpe: Int) {
-        launchAiStream(_recoveryInsightState, "PostWorkoutRecovery") {
-            aiService.streamPostWorkoutRecovery(
-                workoutTitle = summary.workout.title,
-                muscleGroup = summary.workout.muscleGroup,
-                durationMinutes = summary.durationMinutes,
-                totalVolumeKg = summary.totalVolumeKg,
-                rpeSelected = selectedRpe
-            )
-        }
-    }
-
-    fun clearPostWorkoutRecovery() {
-        _recoveryInsightState.value = AiTextState.Idle
-    }
-
     fun checkForAppUpdates(userInitiated: Boolean = false) {
         val repo = releaseRepository ?: return
         if (_appUpdateStatus.value.isChecking) return
@@ -1254,11 +847,32 @@ class PersonalProViewModel(
             _appUpdateStatus.value = result.copy(isChecking = false)
             if (userInitiated) {
                 if (result.isUpdateAvailable) {
-                    _events.tryEmit("Nova versão v${result.latestVersionName} disponível para atualizar!")
+                    _events.tryEmit("Nova versão v${result.latestVersionName} disponível no site oficial!")
                 } else {
                     _events.tryEmit("Você já está na versão mais recente (v${result.installedVersionName}) ✓")
                 }
             }
+        }
+    }
+
+    fun publishAppUpdate(versionCode: Int, versionName: String, headline: String) {
+        val repo = releaseRepository ?: return
+        if (!isSuperAdmin || _adminBusy.value) return
+        viewModelScope.launch {
+            _adminBusy.value = true
+            repo.publishLatestRelease(
+                versionCode = versionCode,
+                versionName = versionName,
+                headline = headline
+            ).fold(
+                onSuccess = {
+                    _events.tryEmit("Aviso de atualização v$versionName enviado! Todos os apps serão notificados.")
+                },
+                onFailure = { err ->
+                    _events.tryEmit(err.localizedMessage ?: "Erro ao publicar aviso de atualização.")
+                }
+            )
+            _adminBusy.value = false
         }
     }
 
@@ -1281,136 +895,6 @@ class PersonalProViewModel(
                 _events.tryEmit(err.localizedMessage ?: "Erro ao enviar vídeo para a nuvem.")
             }
         }
-    }
-
-    fun sendDirectChatMessage(
-        studentId: String,
-        studentName: String,
-        senderRole: String,
-        senderName: String,
-        text: String,
-        photoData: String = ""
-    ) {
-        viewModelScope.launch {
-            repository.sendDirectChatMessage(
-                studentId = studentId,
-                studentName = studentName,
-                senderRole = senderRole,
-                senderName = senderName,
-                text = text,
-                photoData = photoData,
-                trainerUidOverride = currentTrainerUidOverride()
-            ).onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Não foi possível enviar a mensagem.")
-            }
-        }
-    }
-
-    fun markChatMessagesRead(messageIds: List<String>, byRole: String) {
-        if (messageIds.isEmpty()) return
-        viewModelScope.launch {
-            repository.markChatMessagesRead(
-                messageIds = messageIds,
-                byRole = byRole,
-                trainerUidOverride = currentTrainerUidOverride()
-            )
-        }
-    }
-
-    fun saveMealPlan(
-        plan: MealPlan,
-        meals: List<MealEntry>,
-        releaseToStudent: Boolean,
-        onSuccess: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            repository.saveMealPlan(plan, meals, releaseToStudent).fold(
-                onSuccess = {
-                    _events.tryEmit(
-                        if (releaseToStudent) "Plano alimentar liberado oficialmente para o aluno!"
-                        else "Rascunho do plano alimentar salvo."
-                    )
-                    onSuccess()
-                },
-                onFailure = { _events.tryEmit(it.localizedMessage ?: "Erro ao salvar plano alimentar.") }
-            )
-        }
-    }
-
-    fun deleteMealPlan(studentId: String, onSuccess: () -> Unit = {}) {
-        viewModelScope.launch {
-            repository.deleteMealPlan(studentId).fold(
-                onSuccess = {
-                    _events.tryEmit("Plano alimentar removido.")
-                    onSuccess()
-                },
-                onFailure = { _events.tryEmit(it.localizedMessage ?: "Erro ao remover plano alimentar.") }
-            )
-        }
-    }
-
-    fun toggleMealCheckIn(
-        studentId: String,
-        mealPlan: MealPlan,
-        mealId: String,
-        currentHabit: HabitDailyLog?
-    ) {
-        val effectiveStudentId = (studentLinkState.value as? UiState.Success)?.data?.studentId
-            ?: studentId
-        viewModelScope.launch {
-            repository.toggleStudentMealCheckIn(
-                studentId = effectiveStudentId,
-                mealPlan = mealPlan,
-                mealId = mealId,
-                currentHabit = currentHabit,
-                trainerUidOverride = currentTrainerUidOverride()
-            ).onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Erro ao registrar refeição.")
-            }
-        }
-    }
-
-    fun requestAiMealPlanDraft(
-        studentName: String,
-        goal: String,
-        weightKg: Double,
-        weeklyFrequency: Long,
-        caloriesTarget: Long,
-        proteinGrams: Long,
-        carbsGrams: Long,
-        fatGrams: Long,
-        waterGoalMl: Long,
-        restrictionsOrNotes: String = ""
-    ) {
-        if (_mealPlanAiState.value is MealPlanAiState.Loading) return
-        viewModelScope.launch {
-            _mealPlanAiState.value = MealPlanAiState.Loading
-            aiService.generateMealPlanDraft(
-                studentName = studentName,
-                goal = goal,
-                weightKg = weightKg,
-                weeklyFrequency = weeklyFrequency,
-                caloriesTarget = caloriesTarget,
-                proteinGrams = proteinGrams,
-                carbsGrams = carbsGrams,
-                fatGrams = fatGrams,
-                waterGoalMl = waterGoalMl,
-                restrictionsOrNotes = restrictionsOrNotes
-            ).fold(
-                onSuccess = { draft ->
-                    _mealPlanAiState.value = MealPlanAiState.Success(draft)
-                },
-                onFailure = { err ->
-                    _mealPlanAiState.value = MealPlanAiState.Error(
-                        err.localizedMessage ?: "Não foi possível gerar o cardápio pela IA agora."
-                    )
-                }
-            )
-        }
-    }
-
-    fun clearMealPlanAiState() {
-        _mealPlanAiState.value = MealPlanAiState.Idle
     }
 
     fun emitMessage(msg: String) {
@@ -1436,7 +920,7 @@ class PersonalProViewModel(
                 onSuccess = {
                     _events.tryEmit(
                         if (billingEnabled) "Cobrança automática Asaas ATIVADA!"
-                        else "Modo Gratuito para Testes salvo!"
+                        else "Acesso gratuito liberado salvo!"
                     )
                 },
                 onFailure = { err ->
@@ -1474,10 +958,10 @@ class PersonalProViewModel(
             _adminBusy.value = true
             repo.deleteAccountFirestoreData(targetUid).fold(
                 onSuccess = { count ->
-                    _events.tryEmit("Conta de teste removida ($count registro(s) limpo(s)).")
+                    _events.tryEmit("Conta removida ($count registro(s) limpo(s)).")
                 },
                 onFailure = { err ->
-                    _events.tryEmit(err.localizedMessage ?: "Erro ao excluir conta de teste.")
+                    _events.tryEmit(err.localizedMessage ?: "Erro ao excluir conta.")
                 }
             )
             _adminBusy.value = false
@@ -1496,7 +980,7 @@ class PersonalProViewModel(
                     )
                 },
                 onFailure = { err ->
-                    _events.tryEmit(err.localizedMessage ?: "Erro ao limpar contas de teste.")
+                    _events.tryEmit(err.localizedMessage ?: "Erro ao limpar contas.")
                 }
             )
             _adminBusy.value = false

@@ -156,7 +156,7 @@ fun Screen10Notifications(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "Receba push FCM em segundo plano quando alunos concluírem treinos, enviarem avaliações físicas/IA ou confirmarem Pix.",
+                                text = "Receba push FCM em segundo plano quando alunos concluírem treinos, enviarem avaliações físicas ou confirmarem Pix.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -283,7 +283,7 @@ fun Screen10Notifications(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Quando seus alunos concluírem treinos, enviarem avaliações físicas/IA ou você confirmar Pix, os avisos aparecerão aqui automaticamente.",
+                                    text = "Quando seus alunos concluírem treinos, enviarem avaliações físicas ou você confirmar Pix, os avisos aparecerão aqui automaticamente.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )

@@ -40,7 +40,7 @@ enum class ExerciseMotionType {
 }
 
 enum class VideoRenderMode(val shortLabel: String) {
-    STUDIO_AI("ESTÚDIO IA"),
+    STUDIO_AI("ESTÚDIO 3D"),
     XRAY_3D("RAIO-X 3D"),
     MUSCLE_FOCUS("FOCO")
 }

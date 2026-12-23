@@ -30,12 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,9 +59,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AppUpdateStatus
 import com.example.data.PaymentRecord
 import com.example.data.Student
 import com.example.data.TrainerProfile
+import com.example.ui.components.AppUpdateNotificationBanner
 import com.example.ui.components.AuraProfileAvatar
 import com.example.ui.components.GoldFlowButton
 import com.example.ui.components.GymTelemetryEqualizer
@@ -94,15 +94,15 @@ import com.example.util.PixQrCodeCard
 /**
  * Tela 08 — /student/waiting (Aguardando Liberação do Treino)
  * Tela de bloqueio elegante exibida quando o Personal ainda não liberou nenhuma ficha oficial.
- * Exibe foto do treinador e aviso oficial, mantendo acesso liberado a Hábitos/Copilot e Evolução.
+ * Exibe foto do treinador e aviso oficial, mantendo acesso liberado à Evolução Física.
  */
 @Composable
 fun Screen08StudentWaiting(
     trainerProfile: TrainerProfile?,
     activeStudent: Student?,
     onUpdateStudentPhoto: (studentId: String, photoData: String) -> Unit,
-    onOpenCopilot: () -> Unit,
     onOpenEvolution: () -> Unit,
+    updateStatus: AppUpdateStatus = AppUpdateStatus(),
     pendingPayment: PaymentRecord? = null,
     onSignOut: () -> Unit = {},
     contentPadding: PaddingValues
@@ -160,6 +160,10 @@ fun Screen08StudentWaiting(
                 IconButton(onClick = onSignOut) {
                     Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sair", tint = TextSecondary)
                 }
+            }
+
+            if (updateStatus.isUpdateAvailable) {
+                AppUpdateNotificationBanner(updateStatus = updateStatus)
             }
 
             if (pendingPayment != null && !trainerProfile?.pixKey.isNullOrBlank()) {
@@ -277,15 +281,8 @@ fun Screen08StudentWaiting(
                 )
             }
 
-            // While waiting, student can track daily habits / Copilot or check Evolution
+            // While waiting, student can track Evolution & Measurements
             GoldFlowButton(
-                text = "Abrir Copilot de Hábitos & Água",
-                icon = Icons.Filled.AutoAwesome,
-                onClick = onOpenCopilot,
-                modifier = Modifier.fillMaxWidth(),
-                tag = "waiting_open_copilot_button"
-            )
-            LiquidGlassButton(
                 text = "Ver Minha Evolução Física",
                 icon = Icons.Filled.ShowChart,
                 onClick = onOpenEvolution,

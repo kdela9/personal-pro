@@ -100,6 +100,17 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isValidLatestRelease(data) {
+      return data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 100000 &&
+             data.versionName is string && data.versionName.size() >= 1 && data.versionName.size() <= 32 &&
+             data.releaseDate is string && data.releaseDate.size() >= 1 && data.releaseDate.size() <= 40 &&
+             data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 160 &&
+             data.highlights is list && data.highlights.size() <= 10 &&
+             data.storeUrl is string && data.storeUrl.size() >= 8 && data.storeUrl.size() <= 256 &&
+             data.storeUrl.matches('^https://.*$') &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     function isValidStudent(data, trainerUid) {
       return data.userId == trainerUid &&
              data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
@@ -331,10 +342,20 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(docId);
       allow list: if false;
       allow create, update: if isSuperAdmin() &&
-                               docId == 'billingConfig' &&
-                               incoming().keys().hasAll(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedAt']) &&
-                               incoming().keys().hasOnly(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedByEmail', 'updatedAt']) &&
-                               isValidBillingConfig(incoming());
+        (
+          (
+            docId == 'billingConfig' &&
+            incoming().keys().hasAll(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedAt']) &&
+            incoming().keys().hasOnly(['billingEnabled', 'monthlyPriceCents', 'trialDays', 'asaasEnvironment', 'updatedByEmail', 'updatedAt']) &&
+            isValidBillingConfig(incoming())
+          ) ||
+          (
+            docId == 'latestRelease' &&
+            incoming().keys().hasAll(['versionCode', 'versionName', 'releaseDate', 'headline', 'highlights', 'storeUrl', 'updatedAt']) &&
+            incoming().keys().hasOnly(['versionCode', 'versionName', 'releaseDate', 'headline', 'highlights', 'storeUrl', 'updatedAt']) &&
+            isValidLatestRelease(incoming())
+          )
+        );
       allow delete: if false;
     }
 

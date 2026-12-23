@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -35,14 +34,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,17 +71,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.data.AppUpdateStatus
 import com.example.data.BiometricAssessment
 import com.example.data.Student
 import com.example.data.WorkoutLog
-import com.example.ui.components.AiTextState
-import com.example.ui.components.AuraAiInsightCard
+import com.example.ui.components.AppUpdateNotificationBanner
 import com.example.ui.components.AuraProfileAvatar
 import com.example.ui.components.BarbellPlateCalculatorDialog
 import com.example.ui.components.BiometricPerformanceCard
 import com.example.ui.components.GlassSegmentedSwitch
 import com.example.ui.components.GoldEvolutionAreaChart
-import com.example.ui.components.GoldFlowButton
 import com.example.ui.components.LiquidGlassButton
 import com.example.ui.components.LiquidGlassCard
 import com.example.ui.components.ObsidianTextField
@@ -95,11 +89,8 @@ import com.example.ui.components.StrengthProgressionSection
 import com.example.ui.components.VipGoldBadge
 import com.example.ui.components.appleEntrance
 import com.example.ui.components.decodeAvatarBytes
-import com.example.ui.components.decodeBitmapForVision
-import com.example.ui.components.decodeBitmapFromBase64Data
 import com.example.ui.components.encodeUriToEvolutionPhotoData
 import com.example.ui.theme.ChampagneGold
-import com.example.ui.theme.CrimsonAlert
 import com.example.ui.theme.EmeraldActive
 import com.example.ui.theme.GlassLow
 import com.example.ui.theme.GlassMedium
@@ -114,10 +105,7 @@ import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VipGoldBorderBrush
 import com.example.util.HapticFeedback
 import com.example.util.StrengthProgressionEngine
-import com.example.viewmodel.PhysiqueVisionState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -135,9 +123,9 @@ private class HorizontalClipShape(private val fraction: Float) : Shape {
 }
 
 /**
- * Tela 06 — /student/evolution (Evolução Física, Avaliação por IA Vision & Comparativo)
- * Sem valores pré-preenchidos ou fotos falsas: o próprio aluno registra suas medidas/fotos
- * ou envia sua foto para a IA Vision avaliar, preencher o histórico e enviar ao Personal.
+ * Tela 06 — /student/evolution (Evolução Física, Medidas & Comparativo Antes/Depois)
+ * Sem valores pré-preenchidos ou fotos falsas: o próprio aluno registra suas medidas e fotos
+ * e acompanha toda a evolução de cargas e recordes pessoais em tempo real com seu Personal.
  */
 @Composable
 fun Screen06Evolution(
@@ -145,17 +133,7 @@ fun Screen06Evolution(
     assessments: List<BiometricAssessment>,
     workoutLogs: List<WorkoutLog> = emptyList(),
     students: List<Student>,
-    evolutionInsightState: AiTextState,
-    physiqueVisionState: PhysiqueVisionState,
-    onRequestEvolutionInsight: () -> Unit,
-    onAnalyzePhysiqueWithAi: (
-        student: Student,
-        currentPhoto: Bitmap,
-        beforePhoto: Bitmap?,
-        existingAssessments: List<BiometricAssessment>,
-        knownWeightKg: Double?
-    ) -> Unit,
-    onClearPhysiqueVision: () -> Unit,
+    updateStatus: AppUpdateStatus = AppUpdateStatus(),
     onUpdateStudentPhoto: (studentId: String, photoData: String) -> Unit,
     onUpdateEvolutionPhotos: (studentId: String, beforePhotoData: String?, afterPhotoData: String?) -> Unit,
     onAddAssessment: (BiometricAssessment) -> Unit,
@@ -169,8 +147,6 @@ fun Screen06Evolution(
     var beforeUri by remember { mutableStateOf<Uri?>(null) }
     var afterUri by remember { mutableStateOf<Uri?>(null) }
     var savingEvolutionPhoto by remember { mutableStateOf(false) }
-    var knownWeightInput by remember { mutableStateOf("") }
-    var visionLocalError by remember { mutableStateOf<String?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showStudentPhotoDialog by remember { mutableStateOf(false) }
     var plateCalcRequest by remember { mutableStateOf<Pair<Double, String?>?>(null) }
@@ -251,43 +227,6 @@ fun Screen06Evolution(
         }
     }
 
-    val visionPhotoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        val student = activeStudent ?: return@rememberLauncherForActivityResult
-        if (uri != null) {
-            visionLocalError = null
-            afterUri = uri
-            scope.launch {
-                val (currentBmp, beforeBmp, encodedAfter) = withContext(Dispatchers.IO) {
-                    val cur = decodeBitmapForVision(context, uri)
-                    val bef = when {
-                        beforeUri != null -> decodeBitmapForVision(context, beforeUri!!)
-                        student.beforePhotoData.isNotBlank() -> decodeBitmapFromBase64Data(student.beforePhotoData)
-                        else -> null
-                    }
-                    val enc = encodeUriToEvolutionPhotoData(context, uri)
-                    Triple(cur, bef, enc)
-                }
-                if (encodedAfter != null) {
-                    onUpdateEvolutionPhotos(student.id, null, encodedAfter)
-                }
-                if (currentBmp != null) {
-                    HapticFeedback.setComplete(context)
-                    onAnalyzePhysiqueWithAi(
-                        student,
-                        currentBmp,
-                        beforeBmp,
-                        studentAssessments,
-                        knownWeightInput.replace(',', '.').toDoubleOrNull()
-                    )
-                } else {
-                    visionLocalError = "Não foi possível ler a imagem selecionada. Tente outra foto."
-                }
-            }
-        }
-    }
-
-    val isAnalyzingVision = physiqueVisionState is PhysiqueVisionState.Analyzing
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -348,6 +287,12 @@ fun Screen06Evolution(
                             Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sair", tint = TextSecondary)
                         }
                     }
+                }
+            }
+
+            if (updateStatus.isUpdateAvailable) {
+                item {
+                    AppUpdateNotificationBanner(updateStatus = updateStatus)
                 }
             }
 
@@ -511,7 +456,7 @@ fun Screen06Evolution(
                                         .padding(12.dp)
                                 ) {
                                     Text(
-                                        text = "Envie a outra foto para liberar o comparador arrastável Antes/Depois ou avalie esta foto agora com a IA Vision.",
+                                        text = "Envie a outra foto para liberar o comparador arrastável Antes/Depois.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextPrimary
                                     )
@@ -557,7 +502,7 @@ fun Screen06Evolution(
                                         textAlign = TextAlign.Center
                                     )
                                     Text(
-                                        text = "Envie sua foto Antes e/ou Depois abaixo. Seu Personal e a IA Vision podem avaliar seu físico e acompanhar cada ganho.",
+                                        text = "Envie sua foto Antes e/ou Depois abaixo para seu Personal acompanhar cada evolução.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = TextSecondary,
                                         textAlign = TextAlign.Center
@@ -595,231 +540,10 @@ fun Screen06Evolution(
                     if (persistedBeforeBytes != null || persistedAfterBytes != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Fotos sincronizadas na nuvem — seu Personal e a IA Vision podem visualizá-las.",
+                            text = "Fotos sincronizadas na nuvem — seu Personal já pode visualizá-las.",
                             style = MaterialTheme.typography.labelSmall,
                             color = EmeraldActive
                         )
-                    }
-                }
-            }
-
-            // Gemini Vision Multimodal Physique Evaluation Card
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .appleEntrance(2),
-                    cornerRadius = 24.dp,
-                    fillColor = GlassLow,
-                    borderBrush = VipGoldBorderBrush,
-                    specularSheen = true,
-                    contentPadding = PaddingValues(18.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("AVALIAÇÃO FÍSICA POR FOTO", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
-                        }
-                        VipGoldBadge(label = "IA VISION")
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Envie sua foto para a IA analisar seu físico, estimar composição corporal e medidas, mostrar ganhos/perdas e enviar tudo automaticamente ao seu Personal para ele montar o treino ideal.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-                    ObsidianTextField(
-                        value = knownWeightInput,
-                        onValueChange = { knownWeightInput = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
-                        label = "Seu peso atual (kg — opcional, calibra a IA)",
-                        placeholder = "Ex: 74.5",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        tag = "evolution_vision_weight_input"
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-                    if (isAnalyzingVision) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(ImperialGold.copy(alpha = 0.14f))
-                                .border(1.dp, VipGoldBorderBrush, RoundedCornerShape(16.dp))
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                color = ChampagneGold,
-                                strokeWidth = 2.5.dp,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                text = "Gemini Vision analisando seu físico, preenchendo sua avaliação e sincronizando com seu Personal...",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary
-                            )
-                        }
-                    } else {
-                        val hasExistingPhoto = beforeModel != null || afterModel != null
-                        if (hasExistingPhoto && activeStudent != null) {
-                            GoldFlowButton(
-                                text = if (beforeModel != null && afterModel != null) {
-                                    "Avaliar Antes & Depois com IA"
-                                } else {
-                                    "Avaliar Minha Foto Atual com IA"
-                                },
-                                icon = Icons.Filled.AutoAwesome,
-                                onClick = {
-                                    visionLocalError = null
-                                    HapticFeedback.tap(context)
-                                    scope.launch {
-                                        val (currentBmp, beforeBmp) = withContext(Dispatchers.IO) {
-                                            val afterBmp = when {
-                                                afterUri != null -> decodeBitmapForVision(context, afterUri!!)
-                                                activeStudent.afterPhotoData.isNotBlank() -> decodeBitmapFromBase64Data(activeStudent.afterPhotoData)
-                                                else -> null
-                                            }
-                                            val befBmp = when {
-                                                beforeUri != null -> decodeBitmapForVision(context, beforeUri!!)
-                                                activeStudent.beforePhotoData.isNotBlank() -> decodeBitmapFromBase64Data(activeStudent.beforePhotoData)
-                                                else -> null
-                                            }
-                                            if (afterBmp != null) {
-                                                afterBmp to befBmp
-                                            } else {
-                                                befBmp to null
-                                            }
-                                        }
-                                        if (currentBmp != null) {
-                                            onAnalyzePhysiqueWithAi(
-                                                activeStudent,
-                                                currentBmp,
-                                                beforeBmp,
-                                                studentAssessments,
-                                                knownWeightInput.replace(',', '.').toDoubleOrNull()
-                                            )
-                                        } else {
-                                            visionLocalError = "Selecione uma foto nova para iniciar a análise."
-                                        }
-                                    }
-                                },
-                                tag = "evolution_analyze_existing_photos_ai"
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            LiquidGlassButton(
-                                text = "Enviar Nova Foto p/ IA Avaliar",
-                                icon = Icons.Filled.CameraAlt,
-                                onClick = {
-                                    visionLocalError = null
-                                    visionPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                tag = "evolution_pick_new_photo_ai"
-                            )
-                        } else {
-                            GoldFlowButton(
-                                text = "Enviar Foto Agora p/ IA Avaliar",
-                                icon = Icons.Filled.CameraAlt,
-                                enabled = activeStudent != null,
-                                onClick = {
-                                    visionLocalError = null
-                                    visionPhotoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                },
-                                tag = "evolution_pick_new_photo_ai"
-                            )
-                        }
-                    }
-
-                    // Error Display
-                    val errorMsg = visionLocalError ?: (physiqueVisionState as? PhysiqueVisionState.Error)?.message
-                    if (!errorMsg.isNullOrBlank()) {
-                        Spacer(Modifier.height(10.dp))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(CrimsonAlert.copy(alpha = 0.14f))
-                                .border(1.dp, CrimsonAlert.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(errorMsg, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                            Text(
-                                text = "Fechar aviso",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ChampagneGold,
-                                modifier = Modifier.clickable {
-                                    visionLocalError = null
-                                    onClearPhysiqueVision()
-                                }
-                            )
-                        }
-                    }
-
-                    // Vision Result (live success OR persisted on student profile)
-                    val evalSuccess = (physiqueVisionState as? PhysiqueVisionState.Success)?.evaluation
-                    val profileText = evalSuccess?.physiqueProfile ?: activeStudent?.aiPhysiqueProfile.orEmpty()
-                    val strengthsText = evalSuccess?.strengths ?: activeStudent?.aiStrengths.orEmpty()
-                    val improvementsText = evalSuccess?.improvements ?: activeStudent?.aiImprovements.orEmpty()
-                    val gainsText = evalSuccess?.gainsAndLosses ?: latest?.aiGainsAndLosses.orEmpty()
-
-                    if (profileText.isNotBlank()) {
-                        Spacer(Modifier.height(14.dp))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(GlassMedium)
-                                .border(1.dp, VipGoldBorderBrush, RoundedCornerShape(16.dp))
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = EmeraldActive, modifier = Modifier.size(16.dp))
-                                Text(
-                                    text = "PREENCHIDO PELA IA • ENVIADO AO PERSONAL",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = EmeraldActive
-                                )
-                            }
-                            Text(
-                                text = "Perfil Físico: $profileText",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextPrimary
-                            )
-                            if (strengthsText.isNotBlank()) {
-                                Text(
-                                    text = "Pontos Fortes: $strengthsText",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = EmeraldActive
-                                )
-                            }
-                            if (improvementsText.isNotBlank()) {
-                                Text(
-                                    text = "O que Evoluir: $improvementsText",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = ChampagneGold
-                                )
-                            }
-                            if (gainsText.isNotBlank()) {
-                                Text(
-                                    text = "Ganhos & Perdas: $gainsText",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -846,7 +570,7 @@ fun Screen06Evolution(
                         label = "% Gordura",
                         value = latest?.bodyFatPercent?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "--",
                         unit = "%",
-                        badgeText = if (latest?.source == "AI_VISION") "ESTIMADO IA" else "BIOIMPEDÂNCIA",
+                        badgeText = "BIOIMPEDÂNCIA",
                         badgePositive = true,
                         compact = true,
                         modifier = Modifier.weight(1f)
@@ -855,7 +579,7 @@ fun Screen06Evolution(
                         label = "Massa Magra",
                         value = latest?.leanMassKg?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "--",
                         unit = "kg",
-                        badgeText = if (latest?.source == "AI_VISION") "ESTIMADO IA" else "EVOLUÇÃO",
+                        badgeText = "EVOLUÇÃO",
                         badgePositive = true,
                         compact = true,
                         modifier = Modifier.weight(1f)
@@ -868,20 +592,6 @@ fun Screen06Evolution(
                 item {
                     GainsAndLossesCard(latest = latest, previous = previous)
                 }
-            }
-
-            // AI Biometric Evolution Analysis Card (Gemini 3.8 Flash)
-            item {
-                AuraAiInsightCard(
-                    badgeLabel = "ANÁLISE DE EVOLUÇÃO • GEMINI IA",
-                    title = "Leitura Inteligente da Bioimpedância",
-                    subtitle = "Avalia sua curva de gordura corporal, massa magra e progresso real — destacando ganhos, perdas e hábitos de suporte.",
-                    actionLabel = "Analisar Minha Evolução (IA)",
-                    state = evolutionInsightState,
-                    onGenerate = onRequestEvolutionInsight,
-                    modifier = Modifier.appleEntrance(3),
-                    buttonTag = "evolution_ai_insight_button"
-                )
             }
 
             // Bioimpedance Area Charts (only positive recorded values)
@@ -926,7 +636,7 @@ fun Screen06Evolution(
                         Text("SUA EVOLUÇÃO INDIVIDUAL", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Suas avaliações começam zeradas. Toque em \"+ Medida\" para preencher manualmente ou use \"Avaliação Física por Foto (IA Vision)\" acima para a IA preencher automaticamente.",
+                            text = "Suas avaliações começam zeradas. Toque em \"+ Medida\" no topo para registrar suas medidas corporais e acompanhar a evolução.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -949,7 +659,7 @@ fun Screen06Evolution(
                     ) {
                         Text("HISTÓRICO DE MEDIDAS CORPORAIS", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
                         if (latest != null) {
-                            VipGoldBadge(label = if (latest.source == "AI_VISION") "IA VISION" else "MANUAL")
+                            VipGoldBadge(label = "REGISTRO")
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -962,7 +672,7 @@ fun Screen06Evolution(
                         MeasurementRow("Coxa Medial", formatMetricOrDash(latest.thighCm, "cm"))
                     } else {
                         Text(
-                            text = "Nenhuma medida registrada ainda. Preencha manualmente em \"+ Medida\" ou deixe a IA Vision estimar a partir da sua foto.",
+                            text = "Nenhuma medida registrada ainda. Toque em \"+ Medida\" no topo para adicionar sua primeira avaliação.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -1037,7 +747,7 @@ private fun GainsAndLossesCard(
             add(Triple("Braço", formatDelta(d, "cm"), d >= 0.0))
         }
     }
-    if (deltas.isEmpty() && latest.aiGainsAndLosses.isBlank()) return
+    if (deltas.isEmpty()) return
 
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -1082,14 +792,6 @@ private fun GainsAndLossesCard(
                     Spacer(Modifier.weight(1f))
                 }
             }
-        }
-        if (latest.aiGainsAndLosses.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = latest.aiGainsAndLosses,
-                style = MaterialTheme.typography.bodySmall,
-                color = TextPrimary
-            )
         }
     }
 }

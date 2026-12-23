@@ -77,14 +77,11 @@ import com.example.data.Student
 import com.example.data.WorkoutLog
 import com.example.data.WorkoutPlan
 import com.example.ui.components.ActiveWorkoutTile
-import com.example.ui.components.AiTextState
-import com.example.ui.components.AuraAiInsightCard
 import com.example.ui.components.AuraProfileAvatar
 import com.example.ui.components.AuraProgressRing
 import com.example.ui.components.AuraTopBar
 import com.example.ui.components.BarbellPlateCalculatorDialog
 import com.example.ui.components.BiometricPerformanceCard
-import com.example.ui.components.CoachNutritionSummaryCard
 import com.example.ui.components.GlassSegmentedSwitch
 import com.example.ui.components.GoldEvolutionAreaChart
 import com.example.ui.components.GoldFlowButton
@@ -135,19 +132,12 @@ fun Screen03StudentProfile(
     workoutLogs: List<WorkoutLog>,
     assessments: List<BiometricAssessment>,
     habits: List<HabitDailyLog> = emptyList(),
-    clinicalInsightState: AiTextState,
-    onRequestClinicalInsight: (Student, List<WorkoutLog>) -> Unit,
     onEnsureInvitePublished: (Student) -> Unit = {},
     onBack: () -> Unit,
     onPrescribeWorkout: (studentId: String, splitTab: String?) -> Unit,
     onEditWorkout: (workoutId: String, studentId: String) -> Unit,
-    onOpenStudentWebPortal: (coachCode: String, token: String, trainerName: String) -> Unit = { _, _, _ -> },
     onUpdateInjuryAlerts: (studentId: String, alerts: String) -> Unit,
     onUpdateStudentFee: (studentId: String, monthlyFeeCents: Long, studentName: String, createPendingCharge: Boolean) -> Unit,
-    unreadChatCount: Int = 0,
-    onOpenDirectChat: (studentId: String) -> Unit = {},
-    mealPlan: MealPlan? = null,
-    onOpenMealPlanEditor: (studentId: String) -> Unit = {},
     onDeleteStudent: (studentId: String) -> Unit
 ) {
     val context = LocalContext.current
@@ -266,85 +256,6 @@ fun Screen03StudentProfile(
                     }
                 }
 
-                // Direct 1-on-1 Chat CTA Card
-                item {
-                    LiquidGlassCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .appleEntrance(0)
-                            .testTag("student_profile_direct_chat_card"),
-                        cornerRadius = 18.dp,
-                        fillColor = if (unreadChatCount > 0) ImperialGold.copy(alpha = 0.14f) else GlassLow,
-                        borderBrush = VipGoldBorderBrush,
-                        specularSheen = unreadChatCount > 0,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
-                        onClick = {
-                            HapticFeedback.tap(context)
-                            onOpenDirectChat(student.id)
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(ImperialGold.copy(alpha = 0.18f))
-                                        .border(1.dp, VipGoldBorderBrush, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Forum,
-                                        contentDescription = "Chat direto com aluno",
-                                        tint = ChampagneGold,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "Chat Direto com ${student.fullName.substringBefore(" ")}",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = if (unreadChatCount > 0) {
-                                            "$unreadChatCount nova(s) mensagem(ns) aguardando resposta"
-                                        } else {
-                                            "Envie orientações, fotos de execução/refeições e tire dúvidas em tempo real"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (unreadChatCount > 0) ChampagneGold else TextSecondary
-                                    )
-                                }
-                            }
-                            if (unreadChatCount > 0) {
-                                Spacer(Modifier.width(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(CircleShape)
-                                        .background(ImperialGold),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (unreadChatCount > 9) "9+" else unreadChatCount.toString(),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                                        color = OnPrimaryObsidian
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // Section Switcher: Prontuário & Treinos vs Evolução & O Que Fez
                 item {
                     GlassSegmentedSwitch(
@@ -361,17 +272,7 @@ fun Screen03StudentProfile(
                 }
 
                 if (sectionTabIndex == 0) {
-                    // --- TAB 0: PLANO ALIMENTAR, PRONTUÁRIO, PREÇO, LINK & TREINOS INDIVIDUAIS ---
-                    item {
-                        CoachNutritionSummaryCard(
-                            studentName = student.fullName,
-                            mealPlan = mealPlan,
-                            todayHabit = studentLatestHabit,
-                            onOpenEditor = { onOpenMealPlanEditor(student.id) },
-                            modifier = Modifier.appleEntrance(1)
-                        )
-                    }
-
+                    // --- TAB 0: PRONTUÁRIO, PREÇO, LINK & TREINOS INDIVIDUAIS ---
                     item {
                         val hasAlert = student.injuryAlerts.isNotBlank()
                         LiquidGlassCard(
@@ -428,20 +329,6 @@ fun Screen03StudentProfile(
                                 color = if (hasAlert) TextPrimary else TextSecondary
                             )
                         }
-                    }
-
-                    // AI Clinical & Load Progression Card
-                    item {
-                        AuraAiInsightCard(
-                            badgeLabel = "ANÁLISE CLÍNICA & PROGRESSÃO • IA",
-                            title = "Auxílio Técnico para ${student.fullName.substringBefore(" ")}",
-                            subtitle = "Cruza objetivo (${student.goal}), lesões, frequência e histórico de RPE/cargas deste aluno.",
-                            actionLabel = "Analisar Aluno com IA",
-                            state = clinicalInsightState,
-                            onGenerate = { onRequestClinicalInsight(student, studentLogs) },
-                            modifier = Modifier.appleEntrance(2),
-                            buttonTag = "student_profile_ai_clinical_button"
-                        )
                     }
 
                     // Frequency + Editable Monthly Fee KPIs
@@ -550,11 +437,12 @@ fun Screen03StudentProfile(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable {
-                                            HapticFeedback.tap(context)
-                                            onOpenStudentWebPortal(coachCode, token, trainerName)
+                                            clipboard.setText(AnnotatedString(inviteUrl))
+                                            HapticFeedback.setComplete(context)
+                                            copiedFeedback = true
                                         }
                                 ) {
-                                    Text("SITE EXCLUSIVO DO ALUNO (GRATUITO)", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
+                                    Text("LINK EXCLUSIVO DO ALUNO (GRATUITO)", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
                                     Spacer(Modifier.height(4.dp))
                                     Text(inviteUrl, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
                                 }
@@ -582,14 +470,6 @@ fun Screen03StudentProfile(
                                     Icon(Icons.Filled.Share, contentDescription = "Compartilhar link", tint = ChampagneGold)
                                 }
                             }
-                            Spacer(Modifier.height(10.dp))
-                            LiquidGlassButton(
-                                text = if (copiedFeedback) "Link Copiado! Abrir Site do Aluno" else "Abrir Site de Convite do Aluno",
-                                icon = Icons.Filled.Language,
-                                onClick = { onOpenStudentWebPortal(coachCode, token, trainerName) },
-                                modifier = Modifier.fillMaxWidth(),
-                                tag = "student_profile_open_invite"
-                            )
                         }
                     }
 
@@ -751,14 +631,14 @@ fun Screen03StudentProfile(
                             contentPadding = PaddingValues(16.dp)
                         ) {
                             Text(
-                                text = "HÁBITOS DIÁRIOS DO ALUNO (ÁGUA, SONO & DIETA)",
+                                text = "HÁBITOS DIÁRIOS DO ALUNO (ÁGUA & SONO)",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ChampagneGold
                             )
                             Spacer(Modifier.height(10.dp))
                             if (studentLatestHabit == null) {
                                 Text(
-                                    text = "${student.fullName.substringBefore(" ")} ainda não registrou água, sono ou refeições hoje no Copilot.",
+                                    text = "${student.fullName.substringBefore(" ")} ainda não registrou água ou sono hoje.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -798,35 +678,6 @@ fun Screen03StudentProfile(
                                         Column {
                                             Text("${"%.1f".format(studentLatestHabit.sleepHours)}h sono", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = TextPrimary)
                                             Text(SleepQuality.fromRaw(studentLatestHabit.sleepQuality).label, style = MaterialTheme.typography.labelSmall, color = EmeraldActive)
-                                        }
-                                    }
-                                }
-                                if (mealPlan != null || studentLatestHabit.completedMealIds.isNotEmpty()) {
-                                    val totalMeals = mealPlan?.parsedMeals()?.size ?: studentLatestHabit.completedMealIds.size
-                                    val doneMeals = studentLatestHabit.completedMealIds.size
-                                    Spacer(Modifier.height(10.dp))
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(GlassMedium)
-                                            .border(1.dp, VipGoldBorderBrush, RoundedCornerShape(14.dp))
-                                            .padding(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Filled.Restaurant, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(20.dp))
-                                        Spacer(Modifier.width(10.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = "Dieta hoje: $doneMeals/$totalMeals refeições marcadas",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = TextPrimary
-                                            )
-                                            Text(
-                                                text = "${studentLatestHabit.consumedCalories} kcal • P:${studentLatestHabit.consumedProteinG}g • C:${studentLatestHabit.consumedCarbsG}g • G:${studentLatestHabit.consumedFatG}g",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = ChampagneGold
-                                            )
                                         }
                                     }
                                 }
@@ -918,51 +769,6 @@ fun Screen03StudentProfile(
                                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
-                                }
-                            }
-                        }
-                    }
-
-                    // AI Vision Physique Characteristics & Training Guidance synced from Student's photo evaluation
-                    if (student.aiPhysiqueProfile.isNotBlank() || student.aiCoachGuidance.isNotBlank()) {
-                        item {
-                            LiquidGlassCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .appleEntrance(2),
-                                cornerRadius = 22.dp,
-                                fillColor = ImperialGold.copy(alpha = 0.08f),
-                                borderBrush = VipGoldBorderBrush,
-                                specularSheen = true,
-                                contentPadding = PaddingValues(16.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = ChampagneGold, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = "AVALIAÇÃO FÍSICA POR IA VISION (FOTOS DO ALUNO)",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = ChampagneGold
-                                    )
-                                }
-                                if (student.aiPhysiqueProfile.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(student.aiPhysiqueProfile, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                                }
-                                if (student.aiStrengths.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("PONTOS FORTES", style = MaterialTheme.typography.labelSmall, color = EmeraldActive)
-                                    Text(student.aiStrengths, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                                }
-                                if (student.aiImprovements.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("PONTOS A DESENVOLVER", style = MaterialTheme.typography.labelSmall, color = AmberWarning)
-                                    Text(student.aiImprovements, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                                }
-                                if (student.aiCoachGuidance.isNotBlank()) {
-                                    Spacer(Modifier.height(8.dp))
-                                    Text("SUGESTÃO DA IA P/ MONTAGEM DE TREINO", style = MaterialTheme.typography.labelSmall, color = ChampagneGold)
-                                    Text(student.aiCoachGuidance, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                                 }
                             }
                         }
@@ -1196,7 +1002,7 @@ fun Screen03StudentProfile(
                                     label = "Peso Atual",
                                     value = if (latestBio.weightKg > 0) "%.1f".format(latestBio.weightKg) else "--",
                                     unit = "kg",
-                                    badgeText = if (latestBio.source == "AI_VISION") "IA VISION" else "MANUAL",
+                                    badgeText = "AVALIAÇÃO",
                                     compact = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1214,20 +1020,6 @@ fun Screen03StudentProfile(
                                     compact = true,
                                     modifier = Modifier.weight(1f)
                                 )
-                            }
-                        }
-                        if (latestBio.aiGainsAndLosses.isNotBlank()) {
-                            item {
-                                LiquidGlassCard(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    cornerRadius = 18.dp,
-                                    fillColor = GlassLow,
-                                    contentPadding = PaddingValues(14.dp)
-                                ) {
-                                    Text("GANHOS & PERDAS (COMPARATIVO IA)", style = MaterialTheme.typography.labelSmall, color = EmeraldActive)
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(latestBio.aiGainsAndLosses, style = MaterialTheme.typography.bodySmall, color = TextPrimary)
-                                }
                             }
                         }
                         if (orderedAsc.count { it.leanMassKg > 0 } >= 2) {

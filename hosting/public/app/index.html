@@ -124,31 +124,6 @@
       padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.04);
       border: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px;
     }
-    .meal-item {
-      padding: 12px; border-radius: 16px; background: rgba(255,255,255,0.035);
-      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
-      cursor: pointer; transition: border-color 0.2s, background 0.2s;
-    }
-    .meal-item.done { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.10); }
-    .chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 52dvh; overflow-y: auto; padding: 4px 2px; }
-    .bubble {
-      max-width: 84%; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.4;
-      display: flex; flex-direction: column; gap: 4px; word-break: break-word;
-    }
-    .bubble.mine {
-      align-self: flex-end; background: rgba(212,175,55,0.22);
-      border: 1px solid var(--border-gold); border-bottom-right-radius: 4px;
-    }
-    .bubble.theirs {
-      align-self: flex-start; background: rgba(255,255,255,0.06);
-      border: 1px solid var(--border); border-bottom-left-radius: 4px;
-    }
-    .bubble-meta { font-size: 10px; color: var(--muted); }
-    .chat-photo {
-      width: 100%; max-width: 240px; max-height: 240px; object-fit: cover;
-      border-radius: 12px; border: 1px solid var(--border); cursor: pointer;
-    }
-    .chat-composer { display: flex; gap: 8px; align-items: center; }
     .ios-install {
       display: none; padding: 12px 14px; border-radius: 18px;
       background: linear-gradient(135deg, rgba(212,175,55,0.16), rgba(24,24,29,0.9));
@@ -162,7 +137,7 @@
       background: rgba(20, 20, 25, 0.94);
       backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border: 1px solid var(--border-gold); border-radius: 24px;
-      padding: 6px; display: none; grid-template-columns: repeat(5, 1fr); gap: 3px;
+      padding: 6px; display: none; grid-template-columns: repeat(4, 1fr); gap: 3px;
       z-index: 60; box-shadow: 0 18px 40px rgba(0,0,0,0.65);
     }
     .tabbar.show { display: grid; }
@@ -173,12 +148,6 @@
       display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
     .tab-btn.active { background: rgba(212,175,55,0.18); color: var(--gold-300); }
-    .tab-badge {
-      position: absolute; top: 3px; right: 10px;
-      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
-      background: var(--crimson); color: #fff; font-size: 10px; font-weight: 900;
-      display: inline-flex; align-items: center; justify-content: center;
-    }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 90;
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -209,7 +178,7 @@
           <div class="title">PERSONAL PRO</div>
         </div>
       </div>
-      <span class="pill" id="versionPill">v2.17.0</span>
+      <span class="pill" id="versionPill">v2.18.0</span>
     </header>
 
     <!-- iPhone Safari Home Screen Install Banner -->
@@ -226,7 +195,7 @@
       <span class="pill green" style="align-self:flex-start;">Mesma Nuvem do App Android</span>
       <h1 style="font-size:22px; font-weight:900;">Entre com sua Conta Google</h1>
       <p class="muted">
-        Seus treinos A/B/C/D/E, plano alimentar &amp; macros, chat direto com seu Personal, vídeos na nuvem, água e sono sincronizam em tempo real entre iPhone e Android.
+        Seus treinos A/B/C/D/E, evolução física, vídeos na nuvem, hidratação e sono sincronizam em tempo real entre iPhone e Android.
       </p>
       <div id="pendingInviteNotice" class="card hidden" style="padding:12px; border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.10);">
         <div class="eyebrow" style="color:#86efac;">Convite Detectado</div>
@@ -267,11 +236,8 @@
       <!-- TAB 1: WORKOUTS (A/B/C/D/E) / TRAINER DASHBOARD -->
       <section id="tabHome" style="display:flex; flex-direction:column; gap:12px;"></section>
 
-      <!-- TAB 2: DIET & HABITS -->
+      <!-- TAB 2: HYDRATION & SLEEP -->
       <section id="tabHabits" class="hidden" style="display:flex; flex-direction:column; gap:12px;"></section>
-
-      <!-- TAB 3: DIRECT CHAT -->
-      <section id="tabChat" class="hidden" style="display:flex; flex-direction:column; gap:12px;"></section>
 
       <!-- TAB 4: 24-EXERCISE LIBRARY -->
       <section id="tabLibrary" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
@@ -294,14 +260,10 @@
     </main>
   </div>
 
-  <!-- Bottom Floating iOS Tab Bar (5 tabs) -->
+  <!-- Bottom Floating iOS Tab Bar (4 tabs) -->
   <nav class="tabbar" id="bottomTabBar">
     <button class="tab-btn active" data-tab="home" type="button"><span>🏋️</span><span>Treino</span></button>
-    <button class="tab-btn" data-tab="habits" type="button"><span>🥗</span><span>Dieta</span></button>
-    <button class="tab-btn" data-tab="chat" type="button">
-      <span>💬</span><span>Chat</span>
-      <span class="tab-badge hidden" id="chatUnreadBadge">0</span>
-    </button>
+    <button class="tab-btn" data-tab="habits" type="button"><span>💧</span><span>Rotina</span></button>
     <button class="tab-btn" data-tab="library" type="button"><span>🎬</span><span>Biblio</span></button>
     <button class="tab-btn" data-tab="account" type="button"><span>👤</span><span>Perfil</span></button>
   </nav>
@@ -321,17 +283,6 @@
       </div>
       <div id="videoStatus" class="muted">Carregando vídeo da nuvem...</div>
       <video id="cloudVideoPlayer" playsinline controls class="hidden"></video>
-    </div>
-  </div>
-
-  <!-- Fullscreen Chat Photo Modal -->
-  <div class="modal-backdrop" id="photoModal">
-    <div class="modal-card">
-      <div class="row">
-        <strong style="font-size:15px;">Foto do Chat Direto</strong>
-        <button class="chip" id="closePhotoModal" type="button">Fechar</button>
-      </div>
-      <img id="photoModalImg" alt="Foto ampliada" style="width:100%; max-height:70dvh; object-fit:contain; border-radius:14px; background:#000;" />
     </div>
   </div>
 
@@ -429,16 +380,11 @@
       weightOverrides: {},
       selectedRpe: 8,
       workoutStartMs: Date.now(),
-      mealPlan: null,
       habitExists: false,
       waterMl: 0,
       waterGoalMl: 3000,
       sleepHours: 7.5,
       sleepQuality: "BOM",
-      completedMealIds: [],
-      expandedMeals: {},
-      chatMessages: [],
-      selectedChatStudentId: null,
       unsubs: [],
       activeTab: "home",
       libGroup: "Todos",
@@ -588,26 +534,6 @@
       document.getElementById("videoModal").classList.remove("open");
     });
 
-    function openPhotoModal(src) {
-      if (!src) return;
-      document.getElementById("photoModalImg").src = src;
-      document.getElementById("photoModal").classList.add("open");
-    }
-    document.getElementById("closePhotoModal").addEventListener("click", () => {
-      document.getElementById("photoModal").classList.remove("open");
-    });
-    document.getElementById("photoModal").addEventListener("click", (e) => {
-      if (e.target.id === "photoModal") document.getElementById("photoModal").classList.remove("open");
-    });
-
-    function toImageSrc(photoData) {
-      if (!photoData || typeof photoData !== "string") return "";
-      const trimmed = photoData.trim();
-      if (!trimmed) return "";
-      if (trimmed.startsWith("data:image/")) return trimmed;
-      return "data:image/jpeg;base64," + trimmed;
-    }
-
     const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     function randomInviteChars(len) {
       let out = "";
@@ -703,14 +629,11 @@
 
     function switchTab(tab) {
       state.activeTab = tab;
-      ["home", "habits", "chat", "library", "account"].forEach((t) => {
+      ["home", "habits", "library", "account"].forEach((t) => {
         const sec = document.getElementById("tab" + t[0].toUpperCase() + t.slice(1));
         if (sec) sec.classList.toggle("hidden", t !== tab);
       });
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-      if (tab === "chat") {
-        markVisibleChatRead();
-      }
     }
 
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
@@ -868,37 +791,14 @@
       return (state.studentDoc?.fullName || state.user?.displayName || "Aluno").trim().slice(0, 100);
     }
 
-    function computeConsumedMacros(completedIds) {
-      const meals = Array.isArray(state.mealPlan?.meals) ? state.mealPlan.meals : [];
-      const setIds = new Set(completedIds);
-      let kcal = 0, p = 0, c = 0, f = 0;
-      meals.forEach((m, idx) => {
-        const id = m.id || `meal_${idx + 1}`;
-        if (setIds.has(id)) {
-          kcal += Math.max(0, Math.round(Number(m.calories || 0)));
-          p += Math.max(0, Math.round(Number(m.proteinG || 0)));
-          c += Math.max(0, Math.round(Number(m.carbsG || 0)));
-          f += Math.max(0, Math.round(Number(m.fatG || 0)));
-        }
-      });
-      return {
-        consumedCalories: Math.min(20000, kcal),
-        consumedProteinG: Math.min(1000, p),
-        consumedCarbsG: Math.min(2000, c),
-        consumedFatG: Math.min(600, f)
-      };
-    }
-
     async function persistTodayHabit() {
       if (!state.link) return;
       const dayKey = todayKey();
       const habitRef = doc(db, "users", state.link.trainerUid, "habits", `${state.link.studentId}_${dayKey}`);
-      const goalWater = Math.max(500, Math.min(10000, Math.round(Number(state.mealPlan?.waterGoalMl || state.waterGoalMl || 3000))));
+      const goalWater = Math.max(500, Math.min(10000, Math.round(Number(state.waterGoalMl || 3000))));
       const water = Math.max(0, Math.min(15000, Math.round(Number(state.waterMl || 0))));
       const sleep = Math.max(0, Math.min(24, Number(state.sleepHours || 7.5)));
       const quality = SLEEP_QUALITIES.some((q) => q.key === state.sleepQuality) ? state.sleepQuality : "BOM";
-      const completedMealIds = state.completedMealIds.slice(0, 12);
-      const macros = computeConsumedMacros(completedMealIds);
 
       if (state.habitExists) {
         await updateDoc(habitRef, {
@@ -906,8 +806,6 @@
           waterGoalMl: goalWater,
           sleepHours: sleep,
           sleepQuality: quality,
-          completedMealIds,
-          ...macros,
           updatedAt: serverTimestamp()
         });
       } else {
@@ -919,8 +817,6 @@
           waterGoalMl: goalWater,
           sleepHours: sleep,
           sleepQuality: quality,
-          completedMealIds,
-          ...macros,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
@@ -937,13 +833,13 @@
           el("div", { class: "card gold" },
             el("div", { class: "eyebrow" }, "Painel do Personal (iPhone & Web)"),
             el("strong", { style: "font-size:18px;" }, `${state.trainerStudents.length} aluno(s) sincronizados`),
-            el("p", { class: "muted" }, "Acompanhe seus alunos, fichas liberadas e mensagens diretas em tempo real.")
+            el("p", { class: "muted" }, "Acompanhe seus alunos e fichas liberadas em tempo real.")
           )
         );
         if (state.trainerStudents.length === 0) {
           host.appendChild(
             el("div", { class: "card" },
-              el("p", { class: "muted" }, "Nenhum aluno cadastrado ainda. Envie seu link exclusivo pela aba Conta ou pelo app Android.")
+              el("p", { class: "muted" }, "Nenhum aluno cadastrado ainda. Envie seu link exclusivo pela aba Perfil ou pelo app Android.")
             )
           );
         }
@@ -954,16 +850,7 @@
                 el("strong", {}, st.fullName || "Aluno"),
                 el("span", { class: st.workoutReleased ? "pill green" : "pill" }, st.workoutReleased ? "Treino Liberado" : "Aguardando Ficha")
               ),
-              el("p", { class: "muted" }, `Objetivo: ${st.goal || "Em definição"} • ${st.weeklyFrequency || 4}x/sem`),
-              el("button", {
-                class: "btn btn-glass",
-                type: "button",
-                onClick: () => {
-                  state.selectedChatStudentId = st.id;
-                  switchTab("chat");
-                  renderChat();
-                }
-              }, "💬 Abrir Chat Direto")
+              el("p", { class: "muted" }, `Objetivo: ${st.goal || "Em definição"} • ${st.weeklyFrequency || 4}x/sem`)
             )
           );
         });
@@ -996,7 +883,7 @@
           el("div", { class: "card gold" },
             el("div", { class: "eyebrow" }, "Acesso Gratuito do Aluno"),
             el("strong", { style: "font-size:18px;" }, "Vincule-se ao seu Personal Trainer"),
-            el("p", { class: "muted" }, "Insira o código exclusivo enviado pelo seu Personal para receber suas fichas A/B/C/D/E, dieta e vídeos demonstrativos no iPhone."),
+            el("p", { class: "muted" }, "Insira o código exclusivo enviado pelo seu Personal para receber suas fichas A/B/C/D/E e vídeos demonstrativos no iPhone."),
             nameInput,
             goalInput,
             freqInput,
@@ -1019,8 +906,8 @@
             el("button", {
               class: "btn btn-glass",
               type: "button",
-              onClick: () => switchTab("chat")
-            }, "💬 Falar com meu Personal no Chat")
+              onClick: () => switchTab("account")
+            }, "Ver Minha Evolução Física")
           )
         );
         return;
@@ -1231,112 +1118,12 @@
       const host = document.getElementById("tabHabits");
       host.textContent = "";
       if (!state.link) {
-        host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Vincule-se ao seu Personal para acessar seu Plano Alimentar, Macros, Água e Sono sincronizados.")));
+        host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Vincule-se ao seu Personal para registrar sua Hidratação e Sono sincronizados.")));
         return;
       }
 
-      // 1) Meal Plan & Macro Targets Card
-      const plan = state.mealPlan;
-      if (plan && plan.released) {
-        const meals = Array.isArray(plan.meals) ? plan.meals : [];
-        const macros = computeConsumedMacros(state.completedMealIds);
-        const kcalTarget = Math.max(800, Number(plan.caloriesTarget || 2200));
-        const pTarget = Math.max(20, Number(plan.proteinGrams || 150));
-        const cTarget = Math.max(1, Number(plan.carbsGrams || 220));
-        const fTarget = Math.max(10, Number(plan.fatGrams || 65));
-        const kcalPct = Math.min(100, Math.round((macros.consumedCalories / kcalTarget) * 100));
-
-        const dietCard = el("div", { class: "card gold" },
-          el("div", { class: "row" },
-            el("div", {},
-              el("div", { class: "eyebrow" }, "Plano Alimentar & Macros"),
-              el("strong", { style: "font-size:17px;" }, plan.title || "Cardápio do Personal")
-            ),
-            el("span", { class: "pill green" }, `${state.completedMealIds.length}/${meals.length} ref.`)
-          ),
-          el("div", { class: "row" },
-            el("span", { style: "font-size:20px; font-weight:900; color:var(--gold-300);" }, `${macros.consumedCalories} / ${kcalTarget} kcal`),
-            el("span", { class: "pill" }, `${kcalPct}%`)
-          ),
-          el("div", { class: "progress-track" },
-            el("div", { class: "progress-fill", style: `width:${kcalPct}%; background:linear-gradient(90deg, #f5e27a, #22c55e);` })
-          ),
-          el("div", { class: "macro-grid" },
-            el("div", { class: "macro-box" },
-              el("span", { class: "eyebrow", style: "color:#86efac;" }, "Proteína"),
-              el("strong", { style: "font-size:14px;" }, `${macros.consumedProteinG}/${pTarget}g`),
-              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedProteinG / pTarget * 100))}%; background:#22c55e;` }))
-            ),
-            el("div", { class: "macro-box" },
-              el("span", { class: "eyebrow", style: "color:#bae6fd;" }, "Carbo"),
-              el("strong", { style: "font-size:14px;" }, `${macros.consumedCarbsG}/${cTarget}g`),
-              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedCarbsG / cTarget * 100))}%; background:#38bdf8;` }))
-            ),
-            el("div", { class: "macro-box" },
-              el("span", { class: "eyebrow", style: "color:#fcd34d;" }, "Gordura"),
-              el("strong", { style: "font-size:14px;" }, `${macros.consumedFatG}/${fTarget}g`),
-              el("div", { class: "progress-track" }, el("div", { class: "progress-fill", style: `width:${Math.min(100, Math.round(macros.consumedFatG / fTarget * 100))}%; background:#f59e0b;` }))
-            )
-          )
-        );
-
-        if (plan.coachNotes) {
-          dietCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, "📝 " + plan.coachNotes));
-        }
-
-        meals.forEach((meal, idx) => {
-          const mealId = meal.id || `meal_${idx + 1}`;
-          const done = state.completedMealIds.includes(mealId);
-          const expanded = !!state.expandedMeals[mealId];
-
-          const itemEl = el("div", {
-            class: "meal-item" + (done ? " done" : ""),
-            onClick: async () => {
-              if (done) state.completedMealIds = state.completedMealIds.filter((id) => id !== mealId);
-              else state.completedMealIds = [...state.completedMealIds, mealId];
-              renderHabits();
-              try {
-                await persistTodayHabit();
-              } catch (err) {
-                showToast("Erro ao salvar refeição: " + (err.message || err));
-              }
-            }
-          },
-            el("div", { class: "row" },
-              el("strong", { style: "font-size:14px;" }, `${done ? "✓ " : "○ "}${meal.timeLabel || "Refeição"} • ${meal.name || ("Refeição " + (idx + 1))}`),
-              el("span", { class: done ? "pill green" : "pill" }, `${meal.calories || 0} kcal`)
-            ),
-            el("p", { class: "muted", style: "font-size:12.5px;" }, meal.foods || ""),
-            el("div", { class: "row" },
-              el("span", { class: "muted", style: "font-size:11.5px;" }, `P:${meal.proteinG || 0}g • C:${meal.carbsG || 0}g • G:${meal.fatG || 0}g`),
-              meal.substitutions ? el("button", {
-                class: "chip",
-                style: "padding:3px 9px; font-size:11px;",
-                type: "button",
-                onClick: (e) => {
-                  e.stopPropagation();
-                  state.expandedMeals[mealId] = !expanded;
-                  renderHabits();
-                }
-              }, expanded ? "Ocultar trocas" : "Ver trocas") : null
-            ),
-            (expanded && meal.substitutions) ? el("p", { class: "muted", style: "font-size:12px; color:var(--gold-300);" }, "🔄 Trocas: " + meal.substitutions) : null
-          );
-          dietCard.appendChild(itemEl);
-        });
-
-        host.appendChild(dietCard);
-      } else {
-        host.appendChild(
-          el("div", { class: "card" },
-            el("div", { class: "eyebrow" }, "Plano Alimentar"),
-            el("p", { class: "muted" }, "Seu Personal ainda não liberou um plano alimentar. Assim que liberar, suas metas de Calorias, Proteína, Carbo e Gordura aparecerão aqui.")
-          )
-        );
-      }
-
-      // 2) Hydration Card
-      const waterGoal = Number(plan?.waterGoalMl || state.waterGoalMl || 3000);
+      // 1) Hydration Card
+      const waterGoal = Number(state.waterGoalMl || 3000);
       const waterPct = Math.min(100, Math.round((state.waterMl / waterGoal) * 100));
       host.appendChild(
         el("div", { class: "card gold" },
@@ -1371,7 +1158,7 @@
         )
       );
 
-      // 3) Sleep & Recovery Card
+      // 2) Sleep & Recovery Card
       const qualChips = el("div", { class: "chips" });
       SLEEP_QUALITIES.forEach((q) => {
         qualChips.appendChild(
@@ -1413,174 +1200,6 @@
           qualChips
         )
       );
-    }
-
-    function updateChatUnreadBadge() {
-      const badge = document.getElementById("chatUnreadBadge");
-      let unread = 0;
-      if (state.role === "trainer") {
-        unread = state.chatMessages.filter((m) => m.senderRole === "STUDENT" && !m.readByTrainer).length;
-      } else if (state.link) {
-        unread = state.chatMessages.filter((m) => m.studentId === state.link.studentId && m.senderRole === "TRAINER" && !m.readByStudent).length;
-      }
-      badge.textContent = unread > 9 ? "9+" : String(unread);
-      badge.classList.toggle("hidden", unread === 0);
-    }
-
-    async function markVisibleChatRead() {
-      if (state.role === "student" && state.link) {
-        const unread = state.chatMessages.filter((m) => m.studentId === state.link.studentId && m.senderRole === "TRAINER" && !m.readByStudent);
-        unread.forEach((m) => {
-          updateDoc(doc(db, "users", state.link.trainerUid, "chatMessages", m.id), {
-            readByStudent: true,
-            updatedAt: serverTimestamp()
-          }).catch(() => {});
-        });
-      } else if (state.role === "trainer" && state.selectedChatStudentId && state.user) {
-        const unread = state.chatMessages.filter((m) => m.studentId === state.selectedChatStudentId && m.senderRole === "STUDENT" && !m.readByTrainer);
-        unread.forEach((m) => {
-          updateDoc(doc(db, "users", state.user.uid, "chatMessages", m.id), {
-            readByTrainer: true,
-            updatedAt: serverTimestamp()
-          }).catch(() => {});
-        });
-      }
-    }
-
-    function renderChat() {
-      const host = document.getElementById("tabChat");
-      host.textContent = "";
-
-      const isTrainer = state.role === "trainer";
-      if (!isTrainer && !state.link) {
-        host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Vincule-se ao seu Personal para conversar diretamente com ele em tempo real.")));
-        return;
-      }
-
-      if (isTrainer) {
-        if (state.trainerStudents.length === 0) {
-          host.appendChild(el("div", { class: "card" }, el("p", { class: "muted" }, "Nenhum aluno vinculado ainda para conversar.")));
-          return;
-        }
-        if (!state.selectedChatStudentId || !state.trainerStudents.some((s) => s.id === state.selectedChatStudentId)) {
-          state.selectedChatStudentId = state.trainerStudents[0].id;
-        }
-        const stChips = el("div", { class: "chips" });
-        state.trainerStudents.forEach((st) => {
-          const unread = state.chatMessages.filter((m) => m.studentId === st.id && m.senderRole === "STUDENT" && !m.readByTrainer).length;
-          stChips.appendChild(
-            el("button", {
-              class: "chip" + (state.selectedChatStudentId === st.id ? " active" : ""),
-              type: "button",
-              onClick: () => {
-                state.selectedChatStudentId = st.id;
-                renderChat();
-                markVisibleChatRead();
-              }
-            }, unread > 0 ? `${st.fullName} (${unread})` : st.fullName)
-          );
-        });
-        host.appendChild(stChips);
-      }
-
-      const targetStudentId = isTrainer ? state.selectedChatStudentId : state.link.studentId;
-      const targetStudentName = isTrainer
-        ? (state.trainerStudents.find((s) => s.id === targetStudentId)?.fullName || "Aluno")
-        : currentStudentName();
-      const trainerUid = isTrainer ? state.user.uid : state.link.trainerUid;
-      const peerLabel = isTrainer ? targetStudentName : (state.trainerProfile?.displayName || "Seu Personal Trainer");
-
-      const thread = state.chatMessages
-        .filter((m) => m.studentId === targetStudentId)
-        .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
-
-      const chatList = el("div", { class: "chat-list" });
-      if (thread.length === 0) {
-        chatList.appendChild(el("p", { class: "muted", style: "text-align:center; padding:18px 0;" }, `Nenhuma mensagem ainda. Envie um oi para ${peerLabel}!`));
-      } else {
-        thread.forEach((m) => {
-          const isMine = isTrainer ? m.senderRole === "TRAINER" : m.senderRole === "STUDENT";
-          const ts = m.createdAt?.toDate ? m.createdAt.toDate() : null;
-          const timeStr = ts ? ts.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "agora";
-          const readTick = isMine ? ((isTrainer ? m.readByStudent : m.readByTrainer) ? " ✓✓" : " ✓") : "";
-          const photoSrc = toImageSrc(m.photoData);
-          chatList.appendChild(
-            el("div", { class: "bubble " + (isMine ? "mine" : "theirs") },
-              photoSrc ? el("img", {
-                class: "chat-photo",
-                src: photoSrc,
-                alt: "Foto enviada no chat",
-                onClick: () => openPhotoModal(photoSrc)
-              }) : null,
-              m.text ? el("span", {}, m.text) : (!photoSrc ? el("span", {}, "Mensagem") : null),
-              el("span", { class: "bubble-meta" }, `${m.senderName || (isMine ? "Você" : peerLabel)} • ${timeStr}${readTick}`)
-            )
-          );
-        });
-      }
-
-      const msgInput = el("input", { class: "input", placeholder: `Mensagem para ${peerLabel}...` });
-      const sendBtn = el("button", {
-        class: "btn btn-gold",
-        style: "width:auto; padding:12px 16px; flex-shrink:0;",
-        type: "button",
-        onClick: async () => {
-          const txt = msgInput.value.trim().slice(0, 1000);
-          if (!txt) return;
-          sendBtn.disabled = true;
-          try {
-            const senderRole = isTrainer ? "TRAINER" : "STUDENT";
-            const senderName = (isTrainer ? (state.user.displayName || "Personal Trainer") : targetStudentName).slice(0, 100);
-            await addDoc(collection(db, "users", trainerUid, "chatMessages"), {
-              userId: trainerUid,
-              studentId: targetStudentId,
-              studentName: targetStudentName.slice(0, 100),
-              senderRole,
-              senderName,
-              text: txt,
-              photoData: "",
-              readByTrainer: isTrainer,
-              readByStudent: !isTrainer,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp()
-            });
-            if (!isTrainer) {
-              await addDoc(collection(db, "users", trainerUid, "notifications"), {
-                userId: trainerUid,
-                studentName: targetStudentName.slice(0, 100),
-                title: "Nova Mensagem no Chat (iPhone)",
-                body: txt.slice(0, 200),
-                type: "DIRECT_MESSAGE",
-                readFlag: false,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-              }).catch(() => {});
-            }
-            msgInput.value = "";
-          } catch (err) {
-            showToast("Erro ao enviar mensagem: " + (err.message || err));
-          } finally {
-            sendBtn.disabled = false;
-          }
-        }
-      }, "Enviar");
-
-      msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendBtn.click(); });
-
-      host.appendChild(
-        el("div", { class: "card gold" },
-          el("div", { class: "row" },
-            el("div", {},
-              el("div", { class: "eyebrow" }, "Chat Direto em Tempo Real"),
-              el("strong", { style: "font-size:16px;" }, peerLabel)
-            ),
-            el("span", { class: "pill green" }, "Ao Vivo")
-          ),
-          chatList,
-          el("div", { class: "chat-composer" }, msgInput, sendBtn)
-        )
-      );
-      requestAnimationFrame(() => { chatList.scrollTop = chatList.scrollHeight; });
     }
 
     function formatBrlCents(cents) {
@@ -1730,8 +1349,8 @@
               )
             )
           );
-          if (latestAssess.aiSummary) {
-            evoCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, "✨ " + latestAssess.aiSummary));
+          if (latestAssess.notes) {
+            evoCard.appendChild(el("p", { class: "muted", style: "font-size:12.5px;" }, latestAssess.notes));
           }
         } else {
           evoCard.appendChild(el("p", { class: "muted" }, "Suas avaliações físicas e medidas aparecerão aqui assim que forem registradas."));
@@ -1779,14 +1398,8 @@
         const uS = onSnapshot(collection(db, "users", state.user.uid, "students"), (snap) => {
           state.trainerStudents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           renderHome();
-          renderChat();
         });
-        const uC = onSnapshot(collection(db, "users", state.user.uid, "chatMessages"), (snap) => {
-          state.chatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          updateChatUnreadBadge();
-          renderChat();
-        });
-        state.unsubs.push(uP, uS, uC);
+        state.unsubs.push(uP, uS);
       } else if (state.link) {
         const { trainerUid, studentId } = state.link;
 
@@ -1794,7 +1407,6 @@
         const uT = onSnapshot(doc(db, "users", trainerUid), (snap) => {
           state.trainerProfile = snap.exists() ? snap.data() : null;
           renderHome();
-          renderChat();
           renderAccount();
         });
 
@@ -1823,48 +1435,21 @@
           renderHome();
         });
 
-        // 4) Released Meal Plan (strictly compliant with firestore.rules)
-        const qM = query(
-          collection(db, "users", trainerUid, "mealPlans"),
-          where("studentId", "==", studentId),
-          where("released", "==", true)
-        );
-        const uM = onSnapshot(qM, (snap) => {
-          state.mealPlan = snap.docs.length > 0 ? { id: snap.docs[0].id, ...snap.docs[0].data() } : null;
-          if (state.mealPlan?.waterGoalMl) state.waterGoalMl = Number(state.mealPlan.waterGoalMl);
-          renderHabits();
-        });
-
-        // 5) Today's Habit (water, sleep, meal check-ins)
+        // 4) Today's Habit (water & sleep)
         const habitRef = doc(db, "users", trainerUid, "habits", `${studentId}_${todayKey()}`);
         const uH = onSnapshot(habitRef, (snap) => {
           state.habitExists = snap.exists();
           if (snap.exists()) {
             const h = snap.data();
             state.waterMl = Number(h.waterMl || 0);
-            state.waterGoalMl = Number(h.waterGoalMl || state.mealPlan?.waterGoalMl || 3000);
+            state.waterGoalMl = Number(h.waterGoalMl || 3000);
             state.sleepHours = Number(h.sleepHours || 7.5);
             state.sleepQuality = h.sleepQuality || "BOM";
-            state.completedMealIds = Array.isArray(h.completedMealIds) ? h.completedMealIds : [];
-          } else {
-            state.completedMealIds = [];
           }
           renderHabits();
         });
 
-        // 6) Direct Chat Messages (isolated per studentId)
-        const qC = query(
-          collection(db, "users", trainerUid, "chatMessages"),
-          where("studentId", "==", studentId)
-        );
-        const uC = onSnapshot(qC, (snap) => {
-          state.chatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          updateChatUnreadBadge();
-          renderChat();
-          if (state.activeTab === "chat") markVisibleChatRead();
-        });
-
-        // 7) Completed Workout Logs (Evolution & History)
+        // 5) Completed Workout Logs (Evolution & History)
         const qL = query(
           collection(db, "users", trainerUid, "workoutLogs"),
           where("studentId", "==", studentId)
@@ -1874,7 +1459,7 @@
           renderAccount();
         });
 
-        // 8) Biometric Assessments
+        // 6) Biometric Assessments
         const qA = query(
           collection(db, "users", trainerUid, "assessments"),
           where("studentId", "==", studentId)
@@ -1884,7 +1469,7 @@
           renderAccount();
         });
 
-        // 9) Student Payments (read-only Pix charges)
+        // 7) Student Payments (read-only Pix charges)
         const qPay = query(
           collection(db, "users", trainerUid, "payments"),
           where("studentId", "==", studentId)
@@ -1894,11 +1479,10 @@
           renderAccount();
         });
 
-        state.unsubs.push(uT, uSt, uW, uM, uH, uC, uL, uA, uPay);
+        state.unsubs.push(uT, uSt, uW, uH, uL, uA, uPay);
       }
       renderHome();
       renderHabits();
-      renderChat();
       renderAccount();
     }
 

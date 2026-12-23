@@ -111,9 +111,10 @@ jobs:
           TAG="latest-apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/personal-pro.apk --clobber
+            gh release edit "$TAG" --title "Personal Pro Android APK (v2.18.0)"
           else
             gh release create "$TAG" dist/personal-pro.apk \
-              --title "Personal Pro Android APK (v2.17.0)" \
+              --title "Personal Pro Android APK (v2.18.0)" \
               --notes "Download oficial gratuito do Personal Pro para Android." \
               --latest
           fi
@@ -121,7 +122,7 @@ jobs:
           cat > hosting/public/download/apk-config.json <<EOF
           {
             "apkUrl": "${APK_URL}",
-            "version": "2.17.0"
+            "version": "2.18.0"
           }
           EOF
           echo "Configured free APK download URL: $APK_URL"

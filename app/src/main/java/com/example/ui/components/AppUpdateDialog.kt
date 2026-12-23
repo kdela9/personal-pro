@@ -68,15 +68,76 @@ import com.example.util.HapticFeedback
 import com.example.util.PersonalProNotifications
 
 /**
+ * Prominent top notification banner shown automatically ONLY when a newer app version arrives.
+ * Tapping anywhere on the notification immediately transfers the user to the official download website.
+ */
+@Composable
+fun AppUpdateNotificationBanner(
+    updateStatus: AppUpdateStatus,
+    modifier: Modifier = Modifier
+) {
+    if (!updateStatus.isUpdateAvailable) return
+    val context = LocalContext.current
+
+    LiquidGlassCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("app_update_notification_banner"),
+        cornerRadius = 18.dp,
+        fillColor = AmberWarning.copy(alpha = 0.16f),
+        borderBrush = VipGoldBorderBrush,
+        specularSheen = true,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        onClick = {
+            HapticFeedback.setComplete(context)
+            AppReleaseCatalog.openOfficialUpdatePage(context, updateStatus)
+        }
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(AmberWarning.copy(alpha = 0.24f))
+                    .border(1.dp, VipGoldBorderBrush, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SystemUpdate,
+                    contentDescription = "Nova atualização disponível",
+                    tint = LightGold,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Atualização v${updateStatus.latestVersionName} disponível!",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Toque aqui para abrir o site oficial e atualizar agora.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChampagneGold
+                )
+            }
+            VipGoldBadge(label = "ATUALIZAR")
+        }
+    }
+}
+
+/**
  * In-App Update Center Dialog ("Atualizações do App").
- * Checks remote `/appMeta/latestRelease` against BuildConfig.VERSION_CODE, displays full
- * synchronized changelog, and opens the official website download page in the external browser.
+ * Opens the official download website in the browser when an update is tapped.
  */
 @Composable
 fun AppUpdateCenterDialog(
     updateStatus: AppUpdateStatus,
     onCheckNow: () -> Unit,
-    onOpenOfficialSite: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -193,9 +254,9 @@ fun AppUpdateCenterDialog(
                         )
                         Text(
                             text = if (updateStatus.isUpdateAvailable) {
-                                "Toque em Baixar Atualização para baixar a nova versão no site oficial com segurança."
+                                "Toque em Atualizar Agora para ir direto ao site oficial e baixar a nova versão."
                             } else {
-                                "Build ${updateStatus.installedVersionCode} • Sincronizado automaticamente com o site oficial."
+                                "Versão ${updateStatus.installedVersionName} (Build ${updateStatus.installedVersionCode}) instalada."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
@@ -240,51 +301,30 @@ fun AppUpdateCenterDialog(
                     }
                 }
 
-                // Primary Actions: Download Official Update + Verify Now + Official Website
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldFlowButton(
-                        text = if (updateStatus.isUpdateAvailable) {
-                            "Baixar Atualização v${updateStatus.latestVersionName}"
-                        } else {
-                            "Abrir Página Oficial de Download (.apk)"
-                        },
-                        icon = Icons.Filled.Download,
-                        onClick = {
-                            HapticFeedback.setComplete(context)
-                            AppReleaseCatalog.openOfficialUpdatePage(context, updateStatus)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        tag = "app_update_download_button"
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LiquidGlassButton(
-                            text = if (updateStatus.isChecking) "Buscando..." else "Verificar Agora",
-                            icon = Icons.Filled.Refresh,
+                    if (updateStatus.isUpdateAvailable) {
+                        GoldFlowButton(
+                            text = "Atualizar Agora (v${updateStatus.latestVersionName})",
+                            icon = Icons.Filled.Download,
                             onClick = {
-                                HapticFeedback.tap(context)
-                                onCheckNow()
+                                HapticFeedback.setComplete(context)
+                                AppReleaseCatalog.openOfficialUpdatePage(context, updateStatus)
                             },
-                            modifier = Modifier.weight(1f),
-                            tag = "app_update_check_now_button"
+                            modifier = Modifier.fillMaxWidth(),
+                            tag = "app_update_download_button"
                         )
-                        if (onOpenOfficialSite != null) {
-                            LiquidGlassButton(
-                                text = "Ver no Site",
-                                icon = Icons.Filled.Language,
-                                onClick = {
-                                    HapticFeedback.tap(context)
-                                    onDismiss()
-                                    onOpenOfficialSite()
-                                },
-                                modifier = Modifier.weight(1f),
-                                tag = "app_update_open_site_button"
-                            )
-                        }
                     }
+
+                    LiquidGlassButton(
+                        text = if (updateStatus.isChecking) "Buscando..." else "Verificar Atualizações",
+                        icon = Icons.Filled.Refresh,
+                        onClick = {
+                            HapticFeedback.tap(context)
+                            onCheckNow()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        tag = "app_update_check_now_button"
+                    )
                 }
             }
         }

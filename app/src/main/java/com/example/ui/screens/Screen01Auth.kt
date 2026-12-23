@@ -105,7 +105,6 @@ import com.example.util.InviteLinkUtil
 fun Screen01Auth(
     inviteLinkToken: String = "",
     onManualInviteToken: (String) -> Unit = {},
-    onOpenPersonalSite: () -> Unit = {},
     onAuthSuccess: (RoleMode) -> Unit
 ) {
     val context = LocalContext.current
@@ -252,11 +251,11 @@ fun Screen01Auth(
                     subtitle = if (hasInviteLink) {
                         "Entre com o Google para preencher seu perfil e receber seus treinos individuais em tempo real."
                     } else {
-                        "Fichas A/B/C/D/E, modelos prontos com IA rápida, links isolados por Personal e progressão de cargas."
+                        "Fichas A/B/C/D/E, pacotes prontos, links isolados por Personal e progressão de cargas."
                     },
                     statusBadge = if (hasInviteLink) "GRATUITO" else "STUDIO PRO",
                     stats = listOf(
-                        "A até E" to "Fichas IA",
+                        "A até E" to "Fichas PRO",
                         "Pix 0%" to "Direto",
                         "100%" to "Isolado"
                     ),
@@ -511,55 +510,6 @@ fun Screen01Auth(
                                     tag = "auth_student_code_submit"
                                 )
                             }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                // Official Personal Trainer Website CTA (Updates & 7-Day Free Trial info)
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .appleEntrance(5)
-                        .testTag("auth_open_personal_site_card"),
-                    cornerRadius = 18.dp,
-                    fillColor = GlassLow,
-                    borderBrush = SpecularRimBrush,
-                    contentPadding = PaddingValues(14.dp),
-                    onClick = {
-                        HapticFeedback.tap(context)
-                        onOpenPersonalSite()
-                    }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(ImperialGold.copy(alpha = 0.14f))
-                                .border(1.dp, VipGoldBorderBrush, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Language,
-                                contentDescription = "Site oficial do Personal Pro",
-                                tint = ChampagneGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Site Oficial do PERSONAL PRO",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Ver novidades da v${BuildConfig.VERSION_NAME}, recursos e acesso gratuito de lançamento.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
                         }
                     }
                 }

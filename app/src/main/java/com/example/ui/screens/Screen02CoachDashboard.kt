@@ -71,11 +71,10 @@ import com.example.data.StudentStatus
 import com.example.data.TrainerProfile
 import com.example.data.TrainingSession
 import com.example.data.WorkoutPlan
+import com.example.ui.components.AppUpdateNotificationBanner
 import com.example.ui.components.AuraEmptyStateCard
 import com.example.ui.components.AuraProfileAvatar
 import com.example.ui.components.BiometricPerformanceCard
-import com.example.ui.components.AiTextState
-import com.example.ui.components.AuraAiInsightCard
 import com.example.ui.components.GoldFlowButton
 import com.example.ui.components.GymHeroBannerCard
 import com.example.ui.components.LiquidGlassButton
@@ -121,8 +120,6 @@ fun Screen02CoachDashboard(
     sessions: List<TrainingSession>,
     payments: List<PaymentRecord>,
     unreadNotificationsCount: Int,
-    coachBriefingState: AiTextState,
-    onRequestCoachBriefing: () -> Unit,
     onOpenNewStudent: () -> Unit,
     onOpenStudentProfile: (String) -> Unit,
     onOpenWorkoutBuilder: (studentId: String?) -> Unit,
@@ -131,13 +128,7 @@ fun Screen02CoachDashboard(
     onAddSession: (TrainingSession) -> Unit,
     onToggleSessionStatus: (String, SessionStatus) -> Unit,
     onUpdateTrainerPhoto: (String) -> Unit,
-    onOpenPersonalSite: () -> Unit = {},
-    unreadChatCount: Int = 0,
-    unreadChatByStudent: Map<String, Int> = emptyMap(),
-    onOpenChatInbox: () -> Unit = {},
-    onOpenStudentChat: (String) -> Unit = {},
     updateStatus: AppUpdateStatus = AppUpdateStatus(),
-    onOpenAppUpdates: () -> Unit = {},
     isSuperAdmin: Boolean = false,
     onOpenAdminPanel: () -> Unit = {},
     onSignOut: () -> Unit,
@@ -201,61 +192,6 @@ fun Screen02CoachDashboard(
                         )
                     }
                     Spacer(Modifier.width(4.dp))
-                    Box(
-                        modifier = Modifier.size(44.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IconButton(
-                            onClick = {
-                                HapticFeedback.tap(context)
-                                onOpenChatInbox()
-                            },
-                            modifier = Modifier
-                                .size(44.dp)
-                                .testTag("dashboard_open_chat_inbox_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Forum,
-                                contentDescription = "Chat Direto com Alunos",
-                                tint = ChampagneGold
-                            )
-                        }
-                        if (unreadChatCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 4.dp, end = 4.dp)
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(ImperialGold),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (unreadChatCount > 9) "9+" else unreadChatCount.toString(),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 10.sp
-                                    ),
-                                    color = OnPrimaryObsidian
-                                )
-                            }
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            HapticFeedback.tap(context)
-                            onOpenPersonalSite()
-                        },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .testTag("dashboard_open_website_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Language,
-                            contentDescription = "Site do App e Atualizações",
-                            tint = ChampagneGold
-                        )
-                    }
                     IconButton(
                         onClick = {
                             HapticFeedback.tap(context)
@@ -270,6 +206,16 @@ fun Screen02CoachDashboard(
                             tint = TextSecondary
                         )
                     }
+                }
+            }
+
+            // Real-time Update Notification Banner (only visible when a newer version is available — taps straight to site)
+            if (updateStatus.isUpdateAvailable) {
+                item {
+                    AppUpdateNotificationBanner(
+                        updateStatus = updateStatus,
+                        modifier = Modifier.appleEntrance(0)
+                    )
                 }
             }
 
@@ -318,7 +264,7 @@ fun Screen02CoachDashboard(
                                     color = ChampagneGold
                                 )
                                 Text(
-                                    text = "Limpar contas de teste, liberar Personais sem plano (VIP) e ativar Asaas.",
+                                    text = "Gerenciar contas, liberar Personais (VIP), publicar atualizações e ativar Asaas.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -385,20 +331,6 @@ fun Screen02CoachDashboard(
                 }
             }
 
-            // Executive AI Briefing Card (Firebase AI Logic — Gemini 3.8 Flash)
-            item {
-                AuraAiInsightCard(
-                    badgeLabel = "COPILOT EXECUTIVO • GEMINI IA",
-                    title = "Prioridades do Personal Hoje",
-                    subtitle = "Analisa sua carteira, liberações pendentes, agenda do dia e cobranças Pix para sugerir ações imediatas.",
-                    actionLabel = "Gerar Briefing Executivo (IA)",
-                    state = coachBriefingState,
-                    onGenerate = onRequestCoachBriefing,
-                    modifier = Modifier.appleEntrance(2),
-                    buttonTag = "dashboard_ai_briefing_button"
-                )
-            }
-
             // Primary Quick Actions: "+ Novo Aluno" & "Prescrever Treino"
             item {
                 Row(
@@ -419,70 +351,6 @@ fun Screen02CoachDashboard(
                         modifier = Modifier.weight(1f),
                         tag = "dashboard_new_workout_cta"
                     )
-                }
-            }
-
-            // In-App Update Center & Synced Website Quick Bar
-            item {
-                LiquidGlassCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("dashboard_app_update_card"),
-                    cornerRadius = 18.dp,
-                    fillColor = if (updateStatus.isUpdateAvailable) AmberWarning.copy(alpha = 0.12f) else GlassLow,
-                    borderBrush = if (updateStatus.isUpdateAvailable) VipGoldBorderBrush else SpecularRimBrush,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                    onClick = {
-                        HapticFeedback.tap(context)
-                        onOpenAppUpdates()
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (updateStatus.isUpdateAvailable) AmberWarning.copy(alpha = 0.22f)
-                                    else ImperialGold.copy(alpha = 0.16f)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.SystemUpdate,
-                                contentDescription = "Atualizações do app",
-                                tint = if (updateStatus.isUpdateAvailable) AmberWarning else ChampagneGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (updateStatus.isUpdateAvailable) {
-                                    "Nova Atualização v${updateStatus.latestVersionName} Disponível"
-                                } else {
-                                    "PERSONAL PRO v${updateStatus.installedVersionName}"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = if (updateStatus.isUpdateAvailable) {
-                                    "Toque para ver as novidades e baixar a atualização."
-                                } else {
-                                    "Verificar atualizações no app • Sincronizado com o site"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                        VipGoldBadge(
-                            label = if (updateStatus.isUpdateAvailable) "ATUALIZAR" else "v${updateStatus.installedVersionName}"
-                        )
-                    }
                 }
             }
 
@@ -782,7 +650,6 @@ fun Screen02CoachDashboard(
                         }
 
                         Spacer(Modifier.height(8.dp))
-                        val studentUnreadChat = unreadChatByStudent[student.id] ?: 0
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -793,54 +660,14 @@ fun Screen02CoachDashboard(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ChampagneGold
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = EmeraldActive, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = "$studentWorkoutsCount fichas",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(
-                                            if (studentUnreadChat > 0) ImperialGold.copy(alpha = 0.22f)
-                                            else GlassMedium
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (studentUnreadChat > 0) VipGoldBorderBrush else SpecularRimBrush,
-                                            RoundedCornerShape(999.dp)
-                                        )
-                                        .clickable {
-                                            HapticFeedback.tap(context)
-                                            onOpenStudentChat(student.id)
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                        .testTag("student_card_chat_${student.id}"),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Forum,
-                                        contentDescription = "Abrir chat com ${student.fullName}",
-                                        tint = ChampagneGold,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = if (studentUnreadChat > 0) "Chat ($studentUnreadChat)" else "Chat",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = if (studentUnreadChat > 0) FontWeight.Bold else FontWeight.Medium
-                                        ),
-                                        color = if (studentUnreadChat > 0) ChampagneGold else TextPrimary
-                                    )
-                                }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = EmeraldActive, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "$studentWorkoutsCount fichas",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary
+                                )
                             }
                         }
                     }

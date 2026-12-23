@@ -112,8 +112,8 @@ fun evaluateTrainerAccess(
         return TrainerAccessStatus(
             hasFullAccess = true,
             isBillingRequiredNow = false,
-            badgeLabel = "GRATUITO (TESTES)",
-            summaryText = "Modo gratuito de lançamento ativo — todos os recursos liberados sem cobrança."
+            badgeLabel = "ACESSO LIBERADO",
+            summaryText = "Seu acesso completo ao PERSONAL PRO está liberado sem cobrança."
         )
     }
 
@@ -145,8 +145,8 @@ fun evaluateTrainerAccess(
             return TrainerAccessStatus(
                 hasFullAccess = true,
                 isBillingRequiredNow = false,
-                badgeLabel = "TESTE GRÁTIS (${daysLeft}D)",
-                summaryText = "Você tem $daysLeft dia(s) restante(s) de teste grátis antes da assinatura mensal Asaas.",
+                badgeLabel = "PERÍODO INICIAL (${daysLeft}D)",
+                summaryText = "Você tem $daysLeft dia(s) restante(s) do período inicial antes da assinatura mensal Asaas.",
                 trialDaysRemaining = daysLeft
             )
         }
@@ -156,7 +156,7 @@ fun evaluateTrainerAccess(
         hasFullAccess = false,
         isBillingRequiredNow = true,
         badgeLabel = "ASSINATURA NECESSÁRIA",
-        summaryText = "Seu período de avaliação terminou. Assine via Asaas (Pix ou Cartão) com liberação automática."
+        summaryText = "Ative sua assinatura mensal via Asaas (Pix ou Cartão) com liberação automática."
     )
 }
 

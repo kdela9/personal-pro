@@ -1,6 +1,5 @@
 package com.example.data
 
-import com.example.util.NutritionCalculatorEngine
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
@@ -1809,68 +1808,6 @@ class PersonalProRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, path)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun toggleStudentMealCheckIn(
-        studentId: String,
-        mealPlan: MealPlan,
-        mealId: String,
-        currentHabit: HabitDailyLog?,
-        trainerUidOverride: String? = null
-    ): Result<Unit> {
-        val targetTrainerUid = trainerUidOverride?.takeIf { it.isNotBlank() } ?: requireUserId()
-        val todayKey = todayDayKey()
-        val cleanStudentId = studentId.trim().take(128).ifBlank { mealPlan.studentId }
-        val docId = habitDocId(cleanStudentId, todayKey)
-        var path = "users/$targetTrainerUid/habits/$docId"
-        return try {
-            requireUserId()
-            val currentCompleted = currentHabit?.completedMealIds.orEmpty().toMutableList()
-            if (mealId in currentCompleted) {
-                currentCompleted.remove(mealId)
-            } else {
-                currentCompleted.add(mealId)
-            }
-            val cleanedIds = currentCompleted.distinct().take(12)
-            val progress = NutritionCalculatorEngine.computeDailyProgress(mealPlan, cleanedIds)
-
-            val docRef = db.collection("users").document(targetTrainerUid).collection("habits").document(docId)
-            path = docRef.path
-            val snap = docRef.get().await()
-            if (snap.exists()) {
-                docRef.update(
-                    mapOf(
-                        "completedMealIds" to cleanedIds,
-                        "consumedCalories" to progress.consumedCalories.coerceIn(0L, 20000L),
-                        "consumedProteinG" to progress.consumedProteinG.coerceIn(0L, 1000L),
-                        "consumedCarbsG" to progress.consumedCarbsG.coerceIn(0L, 2000L),
-                        "consumedFatG" to progress.consumedFatG.coerceIn(0L, 600L),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            } else {
-                val habit = HabitDailyLog(
-                    studentId = cleanStudentId,
-                    dayKey = todayKey,
-                    waterMl = currentHabit?.waterMl ?: 0L,
-                    waterGoalMl = mealPlan.waterGoalMl.coerceIn(500L, 10000L),
-                    sleepHours = currentHabit?.sleepHours ?: 7.5,
-                    sleepQuality = currentHabit?.sleepQuality ?: SleepQuality.BOM.name,
-                    completedMealIds = cleanedIds,
-                    consumedCalories = progress.consumedCalories,
-                    consumedProteinG = progress.consumedProteinG,
-                    consumedCarbsG = progress.consumedCarbsG,
-                    consumedFatG = progress.consumedFatG
-                )
-                docRef.set(habit.toCreateMap(targetTrainerUid)).await()
-            }
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(e)
         }
     }

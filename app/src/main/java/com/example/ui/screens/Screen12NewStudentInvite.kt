@@ -85,8 +85,7 @@ fun Screen12NewStudentInvite(
     trainerName: String,
     defaultMonthlyFeeCents: Long = 35000L,
     onBack: () -> Unit,
-    onCreateStandaloneInvite: (token: String, onCreated: () -> Unit) -> Unit,
-    onOpenStudentWebPortal: (coachCode: String, token: String, trainerName: String) -> Unit = { _, _, _ -> }
+    onCreateStandaloneInvite: (token: String, onCreated: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -266,7 +265,7 @@ fun Screen12NewStudentInvite(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Per-Personal Student Website Link (clickable to open the live Student Invite Website!)
+                    // Per-Personal Student Invite Link (tap to copy)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -274,18 +273,19 @@ fun Screen12NewStudentInvite(
                             .background(GlassMedium)
                             .border(1.dp, VipGoldBorderBrush, RoundedCornerShape(14.dp))
                             .clickable {
-                                HapticFeedback.tap(context)
                                 publishIfNeeded {
-                                    onOpenStudentWebPortal(coachCode, activeToken, trainerName)
+                                    clipboard.setText(AnnotatedString(inviteUrl))
+                                    HapticFeedback.setComplete(context)
+                                    copiedLabel = "Link exclusivo copiado!"
                                 }
                             }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("new_student_open_web_url_box"),
+                            .testTag("new_student_copy_url_box"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Language,
-                            contentDescription = "Abrir site do aluno",
+                            imageVector = Icons.Filled.Link,
+                            contentDescription = "Link de convite do aluno",
                             tint = ChampagneGold,
                             modifier = Modifier.size(18.dp)
                         )
@@ -297,7 +297,7 @@ fun Screen12NewStudentInvite(
                                 color = ChampagneGold
                             )
                             Text(
-                                text = "Site exclusivo do aluno (isolado no seu ID $coachCode). Toque para visualizar.",
+                                text = "Link exclusivo do aluno (isolado no seu ID $coachCode). Toque para copiar.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextSecondary
                             )
@@ -364,21 +364,6 @@ fun Screen12NewStudentInvite(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         tag = "new_student_save_button"
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    LiquidGlassButton(
-                        text = "Visualizar Site de Convite do Aluno",
-                        icon = Icons.Filled.Language,
-                        onClick = {
-                            HapticFeedback.tap(context)
-                            publishIfNeeded {
-                                onOpenStudentWebPortal(coachCode, activeToken, trainerName)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        tag = "new_student_open_student_site"
                     )
                 }
 

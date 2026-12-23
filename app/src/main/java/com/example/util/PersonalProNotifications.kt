@@ -53,6 +53,7 @@ data class PushNotificationPayload(
 object PersonalProNotifications {
     const val CHANNEL_TRAINER = "personal_pro_trainer_alerts"
     const val CHANNEL_STUDENT = "personal_pro_student_alerts"
+    const val CHANNEL_UPDATES = "personal_pro_app_updates"
 
     const val EXTRA_STUDENT_NAME = "extra_student_name"
     const val EXTRA_NEXT_SPLIT = "extra_next_split"
@@ -65,7 +66,9 @@ object PersonalProNotifications {
 
     private const val PREFS_NAME = "personal_pro_notifications_prefs"
     private const val KEY_LAST_SCHEDULED_UNLOCK_MS = "last_scheduled_unlock_ms"
+    private const val KEY_LAST_NOTIFIED_UPDATE_CODE = "last_notified_update_code"
     private const val UNLOCK_ALARM_REQUEST_CODE = 4401
+    private const val UPDATE_NOTIFICATION_ID = 4900
     private const val TAG = "PersonalProNotif"
 
     fun ensureChannels(context: Context) {
@@ -77,7 +80,7 @@ object PersonalProNotifications {
             "Alertas do Personal",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Avisos em tempo real de treinos concluídos, novos alunos e avaliações físicas por IA."
+            description = "Avisos em tempo real de treinos concluídos, novos alunos e avaliações físicas."
             enableVibration(true)
         }
 
@@ -90,8 +93,18 @@ object PersonalProNotifications {
             enableVibration(true)
         }
 
+        val updatesChannel = NotificationChannel(
+            CHANNEL_UPDATES,
+            "Atualizações do Aplicativo",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Aviso quando uma nova versão do PERSONAL PRO estiver disponível para download no site."
+            enableVibration(true)
+        }
+
         manager.createNotificationChannel(trainerChannel)
         manager.createNotificationChannel(studentChannel)
+        manager.createNotificationChannel(updatesChannel)
     }
 
     fun hasNotificationPermission(context: Context): Boolean {
@@ -215,6 +228,57 @@ object PersonalProNotifications {
             Log.w(TAG, "Notification permission missing when posting notification", se)
         } catch (e: Exception) {
             Log.w(TAG, "Failed posting notification", e)
+        }
+    }
+
+    /**
+     * Posts a native Android notification when a newer version of the app arrives.
+     * Tapping the notification transfers the user directly to the official download website.
+     */
+    fun showUpdateAvailableNotification(
+        context: Context,
+        latestVersionCode: Int,
+        latestVersionName: String,
+        headline: String,
+        siteUrl: String
+    ) {
+        if (!hasNotificationPermission(context)) return
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_LAST_NOTIFIED_UPDATE_CODE, 0) >= latestVersionCode) return
+
+        ensureChannels(context)
+        val safeUrl = siteUrl.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: "https://gen-lang-client-0440452948.web.app"
+        val openSiteIntent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            UPDATE_NOTIFICATION_ID,
+            openSiteIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = "Atualização disponível • PERSONAL PRO v$latestVersionName"
+        val body = "${headline.ifBlank { "Nova versão disponível!" }} Toque aqui para abrir o site e atualizar."
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(UPDATE_NOTIFICATION_ID, notification)
+            prefs.edit().putInt(KEY_LAST_NOTIFIED_UPDATE_CODE, latestVersionCode).apply()
+        } catch (se: SecurityException) {
+            Log.w(TAG, "Notification permission missing when posting update notification", se)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed posting update notification", e)
         }
     }
 
