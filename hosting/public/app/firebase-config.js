@@ -2,7 +2,7 @@
 // Connects the iPhone (iOS Safari PWA) Web App directly to the exact same Firestore database & Google Sign-In.
 export const PERSONAL_PRO_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDGbKCsaHC12cbSvhRO_WaPhndyqzS_7AA",
-  authDomain: "gen-lang-client-0440452948.firebaseapp.com",
+  authDomain: "gen-lang-client-0440452948.web.app",
   projectId: "gen-lang-client-0440452948",
   storageBucket: "gen-lang-client-0440452948.firebasestorage.app",
   messagingSenderId: "640167906092",

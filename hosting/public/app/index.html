@@ -327,6 +327,7 @@
     const auth = getAuth(app);
     const db = initializeFirestore(app, {}, PERSONAL_PRO_FIRESTORE_DB_ID);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
 
     const SPLIT_ORDER = ["A", "B", "C", "D", "E"];
     const SLEEP_QUALITIES = [
@@ -1486,16 +1487,52 @@
       renderAccount();
     }
 
-    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
-      document.getElementById("authError").textContent = "";
+    const googleSignInBtn = document.getElementById("googleSignInBtn");
+    const authErrorEl = document.getElementById("authError");
+
+    function formatWebAuthError(err) {
+      const code = (err && err.code) || "";
+      if (code === "auth/popup-closed-by-user") {
+        return "A janela do Google foi fechada antes de concluir o login. Toque novamente para entrar.";
+      }
+      if (code === "auth/cancelled-popup-request") {
+        return "Uma janela de login já está aberta. Aguarde ou tente novamente.";
+      }
+      if (code === "auth/unauthorized-domain") {
+        return "Domínio ainda não autorizado no Firebase Auth. Acesse pelo link oficial do Personal Pro.";
+      }
+      if (code === "auth/network-request-failed") {
+        return "Sem conexão com a internet. Verifique seu Wi-Fi ou dados móveis e tente novamente.";
+      }
+      return (err && err.message) ? `Erro ao entrar com Google: ${err.message}` : "Erro ao entrar com Google.";
+    }
+
+    googleSignInBtn.addEventListener("click", async () => {
+      authErrorEl.textContent = "";
+      googleSignInBtn.disabled = true;
+      googleSignInBtn.textContent = "Conectando com Google...";
       try {
         await signInWithPopup(auth, provider);
       } catch (err) {
-        if (err.code === "auth/popup-blocked" || isIos) {
-          await signInWithRedirect(auth, provider);
+        const code = (err && err.code) || "";
+        const shouldRedirect =
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment" ||
+          code === "auth/web-storage-unsupported";
+        if (shouldRedirect) {
+          try {
+            googleSignInBtn.textContent = "Redirecionando para o Google...";
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirectErr) {
+            authErrorEl.textContent = formatWebAuthError(redirectErr);
+          }
         } else {
-          document.getElementById("authError").textContent = err.message || "Erro ao entrar com Google.";
+          authErrorEl.textContent = formatWebAuthError(err);
         }
+      } finally {
+        googleSignInBtn.disabled = false;
+        googleSignInBtn.textContent = "Continuar com Google";
       }
     });
 
@@ -1509,8 +1546,8 @@
     });
 
     getRedirectResult(auth).catch((err) => {
-      if (err && err.message) {
-        document.getElementById("authError").textContent = err.message;
+      if (err) {
+        authErrorEl.textContent = formatWebAuthError(err);
       }
     });
 

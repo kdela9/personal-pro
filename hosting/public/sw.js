@@ -1,4 +1,4 @@
-const CACHE_NAME = "personal-pro-pwa-v2170";
+const CACHE_NAME = "personal-pro-pwa-v2181";
 const APP_SHELL = [
   "/",
   "/app/",

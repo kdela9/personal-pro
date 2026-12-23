@@ -494,6 +494,23 @@ fun Screen01Auth(
                                         color = EmeraldActive
                                     )
                                 }
+                                AnimatedVisibility(visible = errorMessage != null) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(CrimsonAlert.copy(alpha = 0.12f))
+                                            .border(1.dp, CrimsonBorder, RoundedCornerShape(12.dp))
+                                            .padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = errorMessage.orEmpty(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = CrimsonAlert
+                                        )
+                                    }
+                                }
                                 GoldFlowButton(
                                     text = "Entrar como Aluno com Convite (Google)",
                                     icon = Icons.Filled.CardGiftcard,

@@ -36,6 +36,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -62,7 +63,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
-import com.example.auth.authStateFlow
 import com.example.auth.signOutUser
 import com.example.data.AdminBillingRepository
 import com.example.data.AppReleaseRepository
@@ -111,6 +111,7 @@ import com.example.ui.theme.TextSecondary
 import com.example.viewmodel.PersonalProViewModel
 import com.example.viewmodel.UiState
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -177,8 +178,14 @@ fun PersonalProRoot(
     pendingPushPayload: PushNotificationPayload? = null,
     onConsumePushPayload: () -> Unit = {}
 ) {
-    val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { authState ->
+            currentUser = authState.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
     val user = currentUser
 
     var requestedRole by remember { mutableStateOf(RoleMode.TRAINER) }
@@ -215,6 +222,7 @@ fun PersonalProRoot(
                 },
                 onAuthSuccess = { role ->
                     requestedRole = role
+                    currentUser = Firebase.auth.currentUser
                 }
             )
         } else {

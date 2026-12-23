@@ -10,7 +10,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.example.auth.configureAppCheck
 import com.example.ui.PersonalProRoot
 import com.example.ui.theme.PersonalProTheme
 import com.example.util.PersonalProNotifications
@@ -22,9 +21,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // STEP 1: Configure App Check with launch intent before any UI, ViewModels, or Firebase operations
-        configureAppCheck(this, intent)
 
         extractInviteToken(intent)?.let { token ->
             deepLinkInviteToken = token
